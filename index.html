@@ -188,6 +188,14 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
     <input id="pxUrl" placeholder="https://○○.workers.dev (Cloudflare Worker 주소)" autocomplete="off" spellcheck="false">
     <span class="kst" id="pxSt">⚠ 필요</span>
    </div>
+   <div class="keyrow" style="margin-top:8px">
+    <b style="white-space:nowrap">주소검색 키</b>
+    <input type="password" id="jusoKey" placeholder="juso.go.kr 검색API 승인키" autocomplete="off" spellcheck="false">
+    <b style="white-space:nowrap">브이월드 키</b>
+    <input type="password" id="vwKey" placeholder="vworld.kr 인증키" autocomplete="off" spellcheck="false">
+    <span class="kst" id="kSt">⚠ 필요</span>
+   </div>
+   <div class="hint" style="margin:6px 0 0">주소검색·브이월드는 국내에서만 열려서 이 브라우저가 직접 조회합니다. 두 키는 이 브라우저에만 저장되고, 건축물대장 키는 중계 서버에 숨겨져 있습니다.</div>
    <div class="bar" style="margin-top:10px;flex-wrap:nowrap"><input id="aQ" placeholder="주소 검색 — 예: 행당동 123 / 왕십리로 45 / ○○아파트"><button class="b" id="aGo" style="white-space:nowrap">검색</button></div>
    <ul class="ml" id="aList"></ul>
    <div class="hint" style="margin:10px 0 6px">선택한 주소: <b id="aSel">-</b></div>
@@ -1100,7 +1108,8 @@ $('imgCard').addEventListener('paste',async e=>{const files=[...(e.clipboardData
 const PXK='exactc_proxy';let ADDR=null,ALIST=[];
 const pxUrl=()=>$('pxUrl').value.trim().replace(/\/+$/,'');
 function pxState(){const ok=/^https:\/\//.test(pxUrl());$('pxSt').textContent=ok?'저장됨':'⚠ 필요';$('pxSt').className='kst'+(ok?' ok':'')}
-try{$('pxUrl').value=localStorage.getItem(PXK)||''}catch(e){}
+const PX_DEFAULT='https://apac-proxy.cjg99052.workers.dev';
+try{$('pxUrl').value=localStorage.getItem(PXK)||PX_DEFAULT}catch(e){$('pxUrl').value=PX_DEFAULT}
 pxState();
 $('pxUrl').addEventListener('input',()=>{try{localStorage.setItem(PXK,pxUrl())}catch(e){}pxState()});
 async function pxCall(params){
@@ -1108,9 +1117,59 @@ async function pxCall(params){
  let r;try{r=await fetch(u+'/?'+new URLSearchParams(params))}catch(e){throw new Error('중계 서버에 연결하지 못했습니다. 주소와 Worker 배포 상태를 확인하세요.')}
  const j=await r.json().catch(()=>({error:'응답을 읽지 못했습니다 (HTTP '+r.status+')'}));
  if(j.error)throw new Error(j.error);return j}
+/* 브라우저에서 직접 부르기 (JSONP) — juso·브이월드는 해외 서버 접근을 막음 */
+const JK='exactc_jusokey',VK='exactc_vwkey';
+try{$('jusoKey').value=localStorage.getItem(JK)||'';$('vwKey').value=localStorage.getItem(VK)||''}catch(e){}
+const kv=id=>$(id).value.replace(/\s+/g,'');
+function kState(){const a=!!kv('jusoKey'),b=!!kv('vwKey');$('kSt').textContent=a&&b?'저장됨':a?'브이월드 키 필요':b?'주소검색 키 필요':'⚠ 필요';$('kSt').className='kst'+(a&&b?' ok':'')}
+kState();
+$('jusoKey').addEventListener('input',()=>{try{localStorage.setItem(JK,kv('jusoKey'))}catch(e){}kState()});
+$('vwKey').addEventListener('input',()=>{try{localStorage.setItem(VK,kv('vwKey'))}catch(e){}kState()});
+function jsonp(url,params){return new Promise((ok,no)=>{
+ const fn='__jp'+Date.now()+Math.floor(Math.random()*1e5),sc=document.createElement('script');
+ const done=()=>{clearTimeout(tm);try{delete window[fn]}catch(e){window[fn]=undefined}sc.remove()};
+ window[fn]=d=>{done();ok(d)};
+ sc.onerror=()=>{done();no(new Error('연결 실패'))};
+ const tm=setTimeout(()=>{done();no(new Error('응답 시간 초과'))},15000);
+ sc.src=url+'?'+new URLSearchParams({...params,callback:fn});document.head.appendChild(sc)})}
+const VWD=location.origin&&location.origin!=='null'?location.origin:'https://mijin-h.github.io';
+async function jusoSearch(q){
+ const j=await jsonp('https://business.juso.go.kr/addrlink/addrLinkApiJsonp.do',{confmKey:kv('jusoKey'),currentPage:'1',countPerPage:'10',keyword:q,resultType:'json'});
+ const c=j&&j.results&&j.results.common;if(!c||c.errorCode!=='0')throw new Error('juso '+(c&&c.errorMessage||'오류'));
+ return{total:+c.totalCount||0,list:(j.results.juso||[]).map(x=>({road:x.roadAddrPart1||x.roadAddr,jibun:x.jibunAddr,bdNm:x.bdNm||'',admCd:x.admCd,bun:x.lnbrMnnm,ji:x.lnbrSlno,mt:x.mtYn}))}}
+async function vwSearch(q,category){
+ const j=await jsonp('https://api.vworld.kr/req/search',{service:'search',request:'search',version:'2.0',crs:'EPSG:4326',size:'10',page:'1',query:q,type:'address',category,format:'json',errorformat:'json',key:kv('vwKey'),domain:VWD});
+ const r=(j&&j.response)||{};if(r.status==='NOT_FOUND')return[];if(r.status!=='OK')throw new Error('브이월드 '+((r.error&&r.error.text)||r.status||'오류'));
+ return(r.result&&r.result.items)||[]}
+async function vwAddr(q){
+ let items=await vwSearch(q,'parcel');
+ if(!items.length){const road=await vwSearch(q,'road');const seen=new Set();
+  for(const it of road.slice(0,5)){const pc=it.address&&it.address.parcel;if(!pc||seen.has(pc))continue;seen.add(pc);const h=(await vwSearch(pc,'parcel'))[0];if(h){h._road=it.address.road;h._bld=it.address.bldnm||'';items.push(h)}}}
+ const list=items.filter(it=>/^\d{19}$/.test(String(it.id))).map(it=>{const pnu=String(it.id),a=it.address||{};return{road:it._road||a.road||'',jibun:(a.parcel||'')+(it._bld?' '+it._bld:''),bdNm:it._bld||'',admCd:pnu.slice(0,10),mt:pnu[10]==='2'?'1':'0',bun:String(+pnu.slice(11,15)),ji:String(+pnu.slice(15,19))}});
+ return{total:list.length,list}}
+async function findAddr(q){
+ const errs=[];
+ if(kv('jusoKey')){try{return await jusoSearch(q)}catch(e){errs.push(e.message)}}
+ if(kv('vwKey')){try{return await vwAddr(q)}catch(e){errs.push(e.message)}}
+ if(!errs.length)throw new Error('주소검색 키나 브이월드 키를 먼저 넣으세요.');
+ throw new Error(errs.join(' / '))}
+/* 브이월드 공시지가·토지이용계획·공동주택가격 */
+async function vwData(op,params){
+ const j=await jsonp('https://api.vworld.kr/ned/data/'+op,{key:kv('vwKey'),domain:VWD,format:'json',numOfRows:'100',pageNo:'1',...params});
+ if(j&&j.response&&j.response.status==='ERROR')throw new Error((j.response.error&&j.response.error.text)||'오류');
+ for(const k of Object.keys(j||{})){const v=j[k];if(v&&typeof v==='object'&&'field' in v){const f=v.field;return f?(Array.isArray(f)?f:[f]):[]}}
+ return[]}
+async function vworldAll(pnu,dong,ho){
+ if(!kv('vwKey'))return{error:'브이월드 키 없음'};
+ const out={},byY=a=>a.sort((x,y)=>(+y.stdrYear||0)-(+x.stdrYear||0)),E=e=>({err:e.message});
+ const [lp,lu,ap]=await Promise.all([vwData('getIndvdLandPriceAttr',{pnu}).catch(E),vwData('getLandUseAttr',{pnu,cnflcAt:'1'}).catch(E),ho?vwData('getApartHousingPriceAttr',{pnu}).catch(E):Promise.resolve([])]);
+ if(lp.err)out.landPriceErr=lp.err;else out.landPrices=byY(lp).slice(0,5).map(x=>({year:x.stdrYear,price:x.pblntfPclnd}));
+ if(lu.err)out.landUseErr=lu.err;else out.landUse=lu.map(x=>({name:x.prposAreaDstrcCodeNm,how:x.cnflcAtNm}));
+ if(ap.err)out.housePriceErr=ap.err;else if(ho){const hit=ap.filter(x=>stripS(x.hoNm,'호')===ho&&(!dong||!x.dongNm||stripS(x.dongNm,'동')===dong));out.housePrices=byY(hit).slice(0,5).map(x=>({year:x.stdrYear,price:x.pblntfPc}))}
+ return out}
 async function addrSearch(){
  const q=$('aQ').value.trim();if(!q)return;$('aMsg').textContent='주소 검색 중…';
- try{const j=await pxCall({op:'addr',q});ALIST=j.list||[];
+ try{const j=await findAddr(q);ALIST=j.list||[];
   $('aList').innerHTML=ALIST.length?ALIST.map((a,i)=>`<li style="padding:0;background:none"><button class="b s" data-ai="${i}" style="width:100%;text-align:left;line-height:1.45">${esc(a.road)}<br><span class="hint">${esc(a.jibun)}</span></button></li>`).join(''):'<li>검색 결과가 없습니다. 동 이름과 번지, 또는 건물명으로 다시 찾아보세요.</li>';
   $('aMsg').textContent=ALIST.length?`${ALIST.length}건 — 맞는 주소를 고르세요.`+(j.total>ALIST.length?` (전체 ${j.total}건, 더 자세히 입력하면 좁혀집니다)`:''):''}
  catch(e){$('aMsg').textContent='⚠ '+e.message}}
@@ -1136,7 +1195,9 @@ $('aRun').onclick=async()=>{
  const dong=stripS($('aDong').value,'동'),ho=stripS($('aHo').value,'호');
  const btn=$('aRun');btn.disabled=true;btn.textContent='불러오는 중…';$('aMsg').textContent='건축물대장 조회 중 (5~15초)…';
  try{
-  const j=await pxCall({op:'bld',admCd:ADDR.admCd,bun:ADDR.bun,ji:ADDR.ji,mt:ADDR.mt,dong,ho});
+  const pnu=ADDR.admCd+(ADDR.mt==='1'?'2':'1')+String(ADDR.bun).padStart(4,'0')+String(ADDR.ji).padStart(4,'0');
+  const [j,vwd]=await Promise.all([pxCall({op:'bld',admCd:ADDR.admCd,bun:ADDR.bun,ji:ADDR.ji,mt:ADDR.mt,dong,ho,novw:'1'}),vworldAll(pnu,dong,ho).catch(e=>({error:e.message}))]);
+  j.vworld=vwd;
   const t=j.title||{},rc=j.recap||{},ex=j.expos||[];
   const own=ex.filter(x=>String(x.exposPubuseGbCd)==='1'),pub=ex.filter(x=>String(x.exposPubuseGbCd)==='2'),u0=own[0]||{};
   const jj=j.jijigu||[],zone=(jj.find(x=>/지역/.test(x.jijiguGbCdNm||'')&&/지역$/.test(x.jijiguCdNm||''))||{}).jijiguCdNm||'';
