@@ -182,6 +182,18 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
   <div class="card bar"><b style="margin-right:6px">물건 유형</b>
    <button class="b" id="tR">주거용</button><button class="b s" id="tC">비주거용</button>
    <span class="hint" style="margin:0">비주거용 선택 시 시점수정이 자본수익률(상업용 임대동향) 방식으로 전환됩니다</span></div>
+  <div class="card info" id="autoCard"><h2>주소로 공부 불러오기 (건축물대장)</h2>
+   <div class="keyrow">
+    <b style="white-space:nowrap">중계 서버</b>
+    <input id="pxUrl" placeholder="https://○○.workers.dev (Cloudflare Worker 주소)" autocomplete="off" spellcheck="false">
+    <span class="kst" id="pxSt">⚠ 필요</span>
+   </div>
+   <div class="bar" style="margin-top:10px;flex-wrap:nowrap"><input id="aQ" placeholder="주소 검색 — 예: 행당동 123 / 왕십리로 45 / ○○아파트"><button class="b" id="aGo" style="white-space:nowrap">검색</button></div>
+   <ul class="ml" id="aList"></ul>
+   <div class="hint" style="margin:10px 0 6px">선택한 주소: <b id="aSel">-</b></div>
+   <div class="bar"><input id="aDong" placeholder="동 (예: 103 · 없으면 비움)" style="width:190px"><input id="aHo" placeholder="호 (예: 1203)" style="width:160px"><button class="b g" id="aRun">건축물대장 불러오기</button><span class="hint" id="aMsg" style="margin:0"></span></div>
+   <div class="hint" style="margin:8px 0 0">소재지·건물명·면적·층·구조·사용승인일·용도지역·층별면적·토지이용계획·개별공시지가·공동주택가격을 채웁니다. 소유자와 대지권은 건축물대장에 없으니 등기사항전부증명서로 확인해 입력하세요.</div>
+  </div>
   <div class="card info"><h2>공부서류 PDF 업로드</h2>
    <div class="keyrow">
     <b style="white-space:nowrap">API 키</b>
@@ -237,6 +249,17 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <div class="hint">토지이음(eum.go.kr)의 「지역·지구등 지정여부」 내용을 복사해 붙여넣으세요. 머리문구와 불필요한 줄바꿈은 자동 정리됩니다.</div>
    <textarea data-k="landUse" placeholder="토지이음에서 복사한 지역·지구 내용 붙여넣기"></textarea>
   </div>
+  <div class="card"><h2>공시가격 · 기준시가</h2>
+   <div class="hint">개별공시지가와 공동주택가격은 「건축물대장 불러오기」 때 브이월드에서 함께 채워집니다. 국세청 기준시가(오피스텔·상업용)는 홈택스에서 조회해 직접 입력하세요.</div>
+   <div class="fg">
+    <label>개별공시지가(원/㎡)</label><input data-k="landPrice" inputmode="numeric" placeholder="자동">
+    <label>공시지가 기준연도</label><input data-k="landPriceYear" placeholder="자동">
+    <label>공동주택가격(원)</label><input data-k="housePrice" inputmode="numeric" placeholder="자동 (아파트·연립·다세대)">
+    <label>공동주택가격 기준연도</label><input data-k="housePriceYear" placeholder="자동">
+    <label>국세청 기준시가(원)</label><input data-k="ntsPrice" inputmode="numeric" placeholder="홈택스 조회 후 직접 입력">
+    <label>기준시가 고시일</label><input data-k="ntsPriceDate" placeholder="20260101 → 자동변환">
+    <label>공시가격 연도별 추이</label><textarea data-k="priceHist" placeholder="자동 — 최근 연도별 공시지가 / 공동주택가격"></textarea>
+   </div></div>
   <div class="card"><h2>평가면적</h2><div class="fg">
    <label>면적 옵션</label><select data-k="areaOpt"><option>전유면적 그대로</option><option>지분평가</option><option>면적사정</option></select>
    <label id="aoL">평가면적(㎡)</label><input data-k="areaVal" id="aoV" placeholder="전유면적과 같음">
@@ -1072,6 +1095,82 @@ $('phIn').onchange=async()=>{const fs=[...$('phIn').files];$('phIn').value='';aw
 $('imgCard').addEventListener('paste',async e=>{const files=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile());if(!files.length)return;e.preventDefault();
  const slot=e.target.closest&&e.target.closest('[data-slot]');
  if(slot){IMG[slot.dataset.slot]=await toImg(files[0]);drawImgs()}else if(!(e.target.dataset&&e.target.dataset.cap))await addPhotos(files)});
+
+/* ===== 주소로 건축물대장 불러오기 (Cloudflare Worker 중계) ===== */
+const PXK='exactc_proxy';let ADDR=null,ALIST=[];
+const pxUrl=()=>$('pxUrl').value.trim().replace(/\/+$/,'');
+function pxState(){const ok=/^https:\/\//.test(pxUrl());$('pxSt').textContent=ok?'저장됨':'⚠ 필요';$('pxSt').className='kst'+(ok?' ok':'')}
+try{$('pxUrl').value=localStorage.getItem(PXK)||''}catch(e){}
+pxState();
+$('pxUrl').addEventListener('input',()=>{try{localStorage.setItem(PXK,pxUrl())}catch(e){}pxState()});
+async function pxCall(params){
+ const u=pxUrl();if(!u)throw new Error('중계 서버 주소를 먼저 넣으세요.');
+ let r;try{r=await fetch(u+'/?'+new URLSearchParams(params))}catch(e){throw new Error('중계 서버에 연결하지 못했습니다. 주소와 Worker 배포 상태를 확인하세요.')}
+ const j=await r.json().catch(()=>({error:'응답을 읽지 못했습니다 (HTTP '+r.status+')'}));
+ if(j.error)throw new Error(j.error);return j}
+async function addrSearch(){
+ const q=$('aQ').value.trim();if(!q)return;$('aMsg').textContent='주소 검색 중…';
+ try{const j=await pxCall({op:'addr',q});ALIST=j.list||[];
+  $('aList').innerHTML=ALIST.length?ALIST.map((a,i)=>`<li style="padding:0;background:none"><button class="b s" data-ai="${i}" style="width:100%;text-align:left;line-height:1.45">${esc(a.road)}<br><span class="hint">${esc(a.jibun)}</span></button></li>`).join(''):'<li>검색 결과가 없습니다. 동 이름과 번지, 또는 건물명으로 다시 찾아보세요.</li>';
+  $('aMsg').textContent=ALIST.length?`${ALIST.length}건 — 맞는 주소를 고르세요.`+(j.total>ALIST.length?` (전체 ${j.total}건, 더 자세히 입력하면 좁혀집니다)`:''):''}
+ catch(e){$('aMsg').textContent='⚠ '+e.message}}
+$('aGo').onclick=addrSearch;
+$('aQ').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addrSearch()}});
+$('aList').onclick=e=>{const b=e.target.closest('[data-ai]');if(!b)return;ADDR=ALIST[+b.dataset.ai];$('aSel').textContent=ADDR.jibun;$('aList').innerHTML='';$('aMsg').textContent='동·호를 넣고 「건축물대장 불러오기」를 누르세요.';$('aDong').focus()};
+const stripS=(v,s)=>String(v||'').replace(/\s/g,'').replace(/^제/,'').replace(new RegExp(s+'$'),'');
+const a4=v=>{const n=N(v);return n?String(+n.toFixed(4)):''};
+function floorLines(fl){
+ const m=new Map();
+ fl.forEach(f=>{const k=(f.flrGbCdNm||'')+'|'+f.flrNo;const o=m.get(k)||{gb:f.flrGbCdNm||'',no:+f.flrNo,nm:String(f.flrNoNm||'').trim(),area:0};o.area+=N(f.area);m.set(k,o)});
+ const ug=x=>/지하/.test(x.gb);
+ const arr=[...m.values()].sort((a,b)=>ug(a)!==ug(b)?(ug(a)?-1:1):ug(a)?b.no-a.no:a.no-b.no);
+ const nm=x=>x.nm||((ug(x)?'지':'')+x.no+'층');
+ const out=[];
+ for(let i=0;i<arr.length;){let j=i;
+  while(j+1<arr.length&&arr[j+1].gb===arr[i].gb&&Math.abs(arr[j+1].area-arr[i].area)<1e-6&&Math.abs(arr[j+1].no-arr[j].no)===1)j++;
+  out.push(j>i?`${nm(arr[i])}~${nm(arr[j])} 각 ${a4(arr[i].area)}`:`${nm(arr[i])} ${a4(arr[i].area)}`);i=j+1}
+ return out.join('\n')}
+$('aRun').onclick=async()=>{
+ if(S.mode!=='single'){$('aMsg').textContent='지금은 「단일 호수」에서만 불러올 수 있습니다.';return}
+ if(!ADDR){$('aMsg').textContent='먼저 주소를 검색해서 고르세요.';return}
+ const dong=stripS($('aDong').value,'동'),ho=stripS($('aHo').value,'호');
+ const btn=$('aRun');btn.disabled=true;btn.textContent='불러오는 중…';$('aMsg').textContent='건축물대장 조회 중 (5~15초)…';
+ try{
+  const j=await pxCall({op:'bld',admCd:ADDR.admCd,bun:ADDR.bun,ji:ADDR.ji,mt:ADDR.mt,dong,ho});
+  const t=j.title||{},rc=j.recap||{},ex=j.expos||[];
+  const own=ex.filter(x=>String(x.exposPubuseGbCd)==='1'),pub=ex.filter(x=>String(x.exposPubuseGbCd)==='2'),u0=own[0]||{};
+  const jj=j.jijigu||[],zone=(jj.find(x=>/지역/.test(x.jijiguGbCdNm||'')&&/지역$/.test(x.jijiguCdNm||''))||{}).jijiguCdNm||'';
+  const bdNm=ADDR.bdNm||'',useE=u0.mainPurpsCdNm||u0.etcPurps||'';
+  const f={jibun:(bdNm?ADDR.jibun.replace(bdNm,''):ADDR.jibun).trim(),road:ADDR.road,bname:t.bldNm||rc.bldNm||bdNm,
+   dong:dong?dong+'동':'',ho:ho?ho+'호':'',floor:u0.flrNo!=null&&u0.flrNo!==''?String(u0.flrNo):'',
+   exArea:own.length?a4(own.reduce((a,x)=>a+N(x.area),0)):'',coArea:pub.length?a4(pub.reduce((a,x)=>a+N(x.area),0)):'',
+   approve:t.useAprDay?dfix(String(t.useAprDay).trim()):'',zone,struct:t.strctCdNm||'',
+   useT:t.mainPurpsCdNm||'',useE,kind:t.mainPurpsCdNm?t.mainPurpsCdNm+(useE&&useE!==t.mainPurpsCdNm?`(${useE})`:''):'',
+   scale:rc.mainBldCnt?`${rc.mainBldCnt}개동 / ${N(rc.hhldCnt).toLocaleString('ko-KR')}세대`:(N(t.hhldCnt)?`${N(t.hhldCnt).toLocaleString('ko-KR')}세대`:''),
+   siteArea:a4(rc.platArea||t.platArea),gfa:a4(rc.totArea||t.totArea),
+   floors:t.grndFlrCnt!=null&&t.grndFlrCnt!==''?`${t.grndFlrCnt}/ ${t.ugrndFlrCnt||0}`:'',
+   floorAreas:floorLines(j.floors||[]),structReg:[t.strctCdNm,(r=>r&&!/지붕$/.test(r)?r+'지붕':r)(t.roofCdNm||t.etcRoof)].filter(Boolean).join(' '),
+   landUse:jj.map(x=>x.jijiguCdNm).filter(Boolean).join('\n')};
+  const V=j.vworld||{},vwErr=[];
+  if(V.error)vwErr.push(V.error);
+  const lp=V.landPrices||[],hp=V.housePrices||[];
+  if(lp[0]){f.landPrice=F(N(lp[0].price));f.landPriceYear=String(lp[0].year||'')}else if(V.landPriceErr)vwErr.push('공시지가: '+V.landPriceErr);
+  if(hp[0]){f.housePrice=F(N(hp[0].price));f.housePriceYear=String(hp[0].year||'')}else if(V.housePriceErr)vwErr.push('공동주택가격: '+V.housePriceErr);
+  const hist=[];lp.forEach(x=>hist.push(`${x.year}년 개별공시지가 ${F(N(x.price))}원/㎡`));hp.forEach(x=>hist.push(`${x.year}년 공동주택가격 ${F(N(x.price))}원`));
+  if(hist.length)f.priceHist=hist.join('\n');
+  if((V.landUse||[]).length){f.landUse=V.landUse.map(x=>x.name+(x.how&&x.how!=='포함'?`(${x.how})`:'')).filter(Boolean).join('\n');f._luVw=1}else if(V.landUseErr)vwErr.push('토지이용계획: '+V.landUseErr);
+  const luForce=f._luVw;delete f._luVw;
+  let n=0;
+  Object.keys(f).forEach(k=>{const v=f[k];if(!v)return;const el=document.querySelector(`[data-k="${k}"]`);if(!el)return;if(k==='landUse'&&el.value.trim()&&!luForce)return;el.value=v;el.classList.add('filled');setTimeout(()=>el.classList.remove('filled'),2500);n++});
+  sync();
+  const w=[];
+  if(!j.title)w.push('표제부를 찾지 못했습니다');
+  if(j.titles>1&&!dong)w.push('동이 여러 개인 건물입니다 — 동을 넣고 다시 불러오세요');
+  if(ho&&!own.length)w.push('해당 동·호의 전유부를 찾지 못했습니다(동·호 표기 확인)');
+  if(vwErr.length)w.push('브이월드 — '+vwErr.join(', '));
+  $('aMsg').textContent=`${n}개 항목을 채웠습니다.`+(w.length?' ⚠ '+w.join(' / '):' 초록색 칸을 확인하세요.');
+ }catch(e){$('aMsg').textContent='⚠ '+e.message}
+ finally{btn.disabled=false;btn.textContent='건축물대장 불러오기'}};
 
 blank();listSaved();
 }
