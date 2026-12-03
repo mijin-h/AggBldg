@@ -195,14 +195,29 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
     <input type="password" id="vwKey" placeholder="vworld.kr 인증키" autocomplete="off" spellcheck="false">
     <span class="kst" id="kSt">⚠ 필요</span>
    </div>
-   <div class="hint" style="margin:6px 0 0">주소검색·브이월드는 국내에서만 열려서 이 브라우저가 직접 조회합니다. 두 키는 이 브라우저에만 저장되고, 건축물대장 키는 중계 서버에 숨겨져 있습니다.</div>
+   <div class="keyrow" style="margin-top:8px">
+    <b style="white-space:nowrap">건축물대장 키</b>
+    <input type="password" id="dataKey" placeholder="공공데이터포털 일반 인증키 (Decoding)" autocomplete="off" spellcheck="false">
+    <span class="kst" id="dSt">⚠ 필요</span>
+   </div>
+   <div class="hint" style="margin:6px 0 0">주소검색·브이월드·건축물대장 모두 해외 서버 접근을 막아서 이 브라우저가 직접 조회합니다. 키는 이 브라우저에만 저장되고 페이지 코드에는 들어가지 않습니다.</div>
    <div class="bar" style="margin-top:10px;flex-wrap:nowrap"><input id="aQ" placeholder="주소 검색 — 예: 행당동 123 / 왕십리로 45 / ○○아파트"><button class="b" id="aGo" style="white-space:nowrap">검색</button></div>
    <ul class="ml" id="aList"></ul>
    <div class="hint" style="margin:10px 0 6px">선택한 주소: <b id="aSel">-</b></div>
    <div class="bar"><input id="aDong" placeholder="동 (예: 103 · 없으면 비움)" style="width:190px"><input id="aHo" placeholder="호 (예: 1203)" style="width:160px"><button class="b g" id="aRun">건축물대장 불러오기</button><span class="hint" id="aMsg" style="margin:0"></span></div>
    <div class="hint" style="margin:8px 0 0">소재지·건물명·면적·층·구조·사용승인일·용도지역·층별면적·토지이용계획·개별공시지가·공동주택가격을 채웁니다. 소유자와 대지권은 건축물대장에 없으니 등기사항전부증명서로 확인해 입력하세요.</div>
   </div>
-  <div class="card info"><h2>공부서류 PDF 업로드</h2>
+  <div class="card info" id="regCard"><h2>등기부 무료 인식</h2>
+   <div class="hint" style="margin:0 0 10px">인터넷등기소에서 저장한 <b>등기사항전부증명서 PDF</b>를 올리면 이 브라우저 안에서 바로 읽습니다. 비용이 없고, 파일은 어디에도 전송되지 않습니다. 소유자·지분, 대지권비율, 전유면적, 층별면적, 구조, 최근 3년 매매내역을 채웁니다.</div>
+   <input type="file" id="regIn" accept="application/pdf,.pdf" hidden>
+   <div class="bar"><button class="b u" id="regPick">+ 등기 PDF 올리기</button><span class="hint" id="regMsg" style="margin:0"></span></div>
+   <div class="fg" style="margin-top:12px">
+    <label>등기 고유번호</label><input data-k="regNo" placeholder="자동">
+    <label>현재 소유자 · 지분</label><input data-k="regOwners" placeholder="자동">
+    <label>유효한 을구 권리 (근저당 등)</label><textarea data-k="regRights" placeholder="자동 — 요약 쪽 기준"></textarea>
+   </div>
+  </div>
+  <div class="card info"><h2>공부서류 PDF AI 인식 (유료 · 선택)</h2>
    <div class="keyrow">
     <b style="white-space:nowrap">API 키</b>
     <input type="password" id="apiKey" placeholder="sk-ant-... (console.anthropic.com에서 발급)" autocomplete="off" spellcheck="false">
@@ -251,7 +266,7 @@ pre{white-space:pre-wrap;word-break:keep-all;background:var(--fill);border-radiu
    <label>연면적(㎡)</label><input data-k="gfa">
    <label>층수(지상/지하)</label><input data-k="floors" placeholder="21/ 2">
    <label>층별면적(명세표용)</label><textarea data-k="floorAreas" class="w3" placeholder="지1층 54.534&#10;1층 134.328&#10;2층 ~ 3층 각 522.225"></textarea>
-   <label>구조(명세표·등기)</label><input data-k="structReg" class="w3" placeholder="철근콘크리트조 (철근)콘크리트지붕 · 비우면 주구조 사용">
+   <label>구조(명세표·등기)</label><input data-k="structReg" class="w3" placeholder="등기부 표제부 그대로 (예: 철근콩크리트조 슬래브) · 등기 인식 시 자동">
   </div></div>
   <div class="card"><h2>토지이용계획 (의견서용)</h2>
    <div class="hint">토지이음(eum.go.kr)의 「지역·지구등 지정여부」 내용을 복사해 붙여넣으세요. 머리문구와 불필요한 줄바꿈은 자동 정리됩니다.</div>
@@ -1125,6 +1140,37 @@ function kState(){const a=!!kv('jusoKey'),b=!!kv('vwKey');$('kSt').textContent=a
 kState();
 $('jusoKey').addEventListener('input',()=>{try{localStorage.setItem(JK,kv('jusoKey'))}catch(e){}kState()});
 $('vwKey').addEventListener('input',()=>{try{localStorage.setItem(VK,kv('vwKey'))}catch(e){}kState()});
+const DK='exactc_datakey';
+try{$('dataKey').value=localStorage.getItem(DK)||''}catch(e){}
+function dState(){const ok=!!kv('dataKey');$('dSt').textContent=ok?'저장됨':'⚠ 필요';$('dSt').className='kst'+(ok?' ok':'')}
+dState();
+$('dataKey').addEventListener('input',()=>{try{localStorage.setItem(DK,kv('dataKey'))}catch(e){}dState()});
+/* 건축물대장 — 브라우저에서 직접 */
+const HUB='https://apis.data.go.kr/1613000/BldRgstHubService/';
+async function hubB(op,base,extra={},rows=100){
+ const dk=kv('dataKey'),key=dk.includes('%')?dk:encodeURIComponent(dk);
+ const p=new URLSearchParams({...base,...extra,numOfRows:String(rows),pageNo:'1',_type:'json'});
+ let r;try{r=await fetch(HUB+op+'?serviceKey='+key+'&'+p)}catch(e){const x=new Error('CORS');x.cors=1;throw x}
+ const t=await r.text();let j;
+ try{j=JSON.parse(t)}catch(e){const m=t.match(/<returnAuthMsg>([^<]+)|<resultMsg>([^<]+)/);throw new Error(op+': '+(m?(m[1]||m[2]):'HTTP '+r.status))}
+ const h=j.response&&j.response.header;if(h&&h.resultCode!=='00')throw new Error(op+': '+h.resultMsg);
+ const it=j.response&&j.response.body&&j.response.body.items&&j.response.body.items.item;
+ return{items:it?(Array.isArray(it)?it:[it]):[]}}
+async function bldDirect(A,dong,ho){
+ const pad4=v=>String(parseInt(v,10)||0).padStart(4,'0'),none=e=>{if(e&&e.cors)throw e;return{items:[]}};
+ const base={sigunguCd:A.admCd.slice(0,5),bjdongCd:A.admCd.slice(5,10),platGbCd:A.mt==='1'?'1':'0',bun:pad4(A.bun),ji:pad4(A.ji)};
+ const [title,recap,jijigu]=await Promise.all([hubB('getBrTitleInfo',base,{},100),hubB('getBrRecapTitleInfo',base,{},10).catch(none),hubB('getBrJijiguInfo',base,{},50).catch(none)]);
+ let t=null;
+ if(title.items.length===1)t=title.items[0];else if(dong)t=title.items.find(x=>stripS(x.dongNm,'동')===dong)||null;
+ if(!t&&title.items.length)t=title.items[0];
+ let expos={items:[]};
+ if(ho){outer:for(const d of dong?[dong+'동',dong,'제'+dong+'동']:['']){for(const h of [ho+'호',ho,'제'+ho+'호']){const ex={hoNm:h};if(d)ex.dongNm=d;
+  expos=await hubB('getBrExposPubuseAreaInfo',base,ex,100).catch(none);
+  if(dong)expos.items=expos.items.filter(x=>!x.dongNm||stripS(x.dongNm,'동')===dong);
+  if(expos.items.length)break outer}}}
+ const floors=await hubB('getBrFlrOulnInfo',base,{},1000).catch(none);
+ if(t&&t.dongNm)floors.items=floors.items.filter(x=>stripS(x.dongNm,'동')===stripS(t.dongNm,'동'));
+ return{title:t,titles:title.items.length,recap:recap.items[0]||null,expos:expos.items,floors:floors.items,jijigu:jijigu.items,dongList:[...new Set(title.items.map(x=>x.dongNm).filter(Boolean))]}}
 function jsonp(url,params){return new Promise((ok,no)=>{
  const fn='__jp'+Date.now()+Math.floor(Math.random()*1e5),sc=document.createElement('script');
  const done=()=>{clearTimeout(tm);try{delete window[fn]}catch(e){window[fn]=undefined}sc.remove()};
@@ -1196,7 +1242,7 @@ $('aRun').onclick=async()=>{
  const btn=$('aRun');btn.disabled=true;btn.textContent='불러오는 중…';$('aMsg').textContent='건축물대장 조회 중 (5~15초)…';
  try{
   const pnu=ADDR.admCd+(ADDR.mt==='1'?'2':'1')+String(ADDR.bun).padStart(4,'0')+String(ADDR.ji).padStart(4,'0');
-  const [j,vwd]=await Promise.all([pxCall({op:'bld',admCd:ADDR.admCd,bun:ADDR.bun,ji:ADDR.ji,mt:ADDR.mt,dong,ho,novw:'1'}),vworldAll(pnu,dong,ho).catch(e=>({error:e.message}))]);
+  const [j,vwd]=await Promise.all([(kv('dataKey')?bldDirect(ADDR,dong,ho):pxCall({op:'bld',admCd:ADDR.admCd,bun:ADDR.bun,ji:ADDR.ji,mt:ADDR.mt,dong,ho,novw:'1'})),vworldAll(pnu,dong,ho).catch(e=>({error:e.message}))]);
   j.vworld=vwd;
   const t=j.title||{},rc=j.recap||{},ex=j.expos||[];
   const own=ex.filter(x=>String(x.exposPubuseGbCd)==='1'),pub=ex.filter(x=>String(x.exposPubuseGbCd)==='2'),u0=own[0]||{};
@@ -1210,7 +1256,7 @@ $('aRun').onclick=async()=>{
    scale:rc.mainBldCnt?`${rc.mainBldCnt}개동 / ${N(rc.hhldCnt).toLocaleString('ko-KR')}세대`:(N(t.hhldCnt)?`${N(t.hhldCnt).toLocaleString('ko-KR')}세대`:''),
    siteArea:a4(rc.platArea||t.platArea),gfa:a4(rc.totArea||t.totArea),
    floors:t.grndFlrCnt!=null&&t.grndFlrCnt!==''?`${t.grndFlrCnt}/ ${t.ugrndFlrCnt||0}`:'',
-   floorAreas:floorLines(j.floors||[]),structReg:[t.strctCdNm,(r=>r&&!/지붕$/.test(r)?r+'지붕':r)(t.roofCdNm||t.etcRoof)].filter(Boolean).join(' '),
+   floorAreas:floorLines(j.floors||[]),
    landUse:jj.map(x=>x.jijiguCdNm).filter(Boolean).join('\n')};
   const V=j.vworld||{},vwErr=[];
   if(V.error)vwErr.push(V.error);
@@ -1227,11 +1273,216 @@ $('aRun').onclick=async()=>{
   const w=[];
   if(!j.title)w.push('표제부를 찾지 못했습니다');
   if(j.titles>1&&!dong)w.push('동이 여러 개인 건물입니다 — 동을 넣고 다시 불러오세요');
+  if(dong&&j.dongList&&j.dongList.length>1&&!j.dongList.some(x=>stripS(x,'동')===dong))w.push('대장의 동 이름: '+j.dongList.slice(0,12).join(', '));
   if(ho&&!own.length)w.push('해당 동·호의 전유부를 찾지 못했습니다(동·호 표기 확인)');
   if(vwErr.length)w.push('브이월드 — '+vwErr.join(', '));
   $('aMsg').textContent=`${n}개 항목을 채웠습니다.`+(w.length?' ⚠ '+w.join(' / '):' 초록색 칸을 확인하세요.');
- }catch(e){$('aMsg').textContent='⚠ '+e.message}
+ }catch(e){$('aMsg').textContent='⚠ '+(e.cors?'공공데이터포털이 브라우저 직접 조회를 막았습니다(CORS). 국내 중계 서버가 필요합니다 — 이 문구를 Claude에게 알려주세요.':e.message)}
  finally{btn.disabled=false;btn.textContent='건축물대장 불러오기'}};
+
+/* ===== 등기부 무료 인식 (pdf.js, 브라우저 안에서만) ===== */
+/* 등기사항전부증명서(집합건물) 규칙 해석 — pdf.js 글자 항목 [{p,x,y,s}] → 필요한 값 */
+function regParse(items, baseDate) {
+  const DROP = s => s === '열 람 용' || /^열람일시/.test(s) || /^\d+\/\d+$/.test(s) || /^고유번호/.test(s)
+    || /^등기사항전부증명서/.test(s) || s === '- 집합건물 -' || /^출력일시/.test(s);
+  const out = { header: '', regNo: '' };
+  // 1) 쪽마다 같은 높이 글자를 한 줄로
+  const pages = {};
+  items.forEach(i => { if (i.s && i.s.trim()) (pages[i.p] = pages[i.p] || []).push(i); });
+  const rows = [];
+  Object.keys(pages).map(Number).sort((a, b) => a - b).forEach(p => {
+    const rs = [];
+    pages[p].sort((a, b) => b.y - a.y || a.x - b.x).forEach(i => {
+      const s = i.s.trim();
+      if (/^고유번호/.test(s) && !out.regNo) out.regNo = s.replace(/^고유번호\s*/, '');
+      if (/^\[집합건물\]/.test(s)) { if (!out.header) out.header = s.replace(/^\[집합건물\]\s*/, ''); return; }
+      if (DROP(s)) return;
+      let r = rs.find(r => Math.abs(r.y - i.y) <= 3);
+      if (!r) { r = { p, y: i.y, c: [] }; rs.push(r); }
+      r.c.push({ x: i.x, s });
+    });
+    rs.sort((a, b) => b.y - a.y).forEach(r => { r.c.sort((a, b) => a.x - b.x); r.t = r.c.map(c => c.s).join(' '); rows.push(r); });
+  });
+  // 2) 구역 나누기
+  const sec = {};
+  let cur = 'top';
+  rows.forEach(r => {
+    const t = r.t;
+    if (/1동의 건물의 표시/.test(t)) cur = 'bld';
+    else if (/대지권의 목적인 토지의 표시/.test(t)) cur = 'land';
+    else if (/전유부분의 건물의 표시/.test(t)) cur = 'unit';
+    else if (/\(\s*대지권의 표시\s*\)/.test(t)) cur = 'right';
+    else if (/소유권 이외의 권리에 관한 사항/.test(t)) cur = 'eul';
+    else if (/소유권에 관한 사항/.test(t) && /갑/.test(t)) cur = 'gap';
+    else if (/주요 등기사항 요약/.test(t)) cur = 'sum';
+    else if (/^1\. 소유지분현황/.test(t)) cur = 'sumOwn';
+    else if (/^2\. 소유지분을 제외한/.test(t)) cur = 'sum2';
+    else if (/^3\. \(근\)저당권/.test(t)) cur = 'sumEul';
+    else if (/참 고 사 항/.test(t)) cur = 'end';
+    else if (/^(표시번호|순위번호|등기명의인)/.test(t) || /^[【]/.test(t)) return;
+    else (sec[cur] = sec[cur] || []).push(r);
+  });
+  // 엔트리(표시번호/순위번호 기준)로 묶기
+  const entries = rs => {
+    const es = [];
+    (rs || []).forEach(r => {
+      const f = r.c[0];
+      if (f && f.x < 60 && /^\d+(-\d+)?$/.test(f.s)) es.push({ no: f.s, rows: [r] });
+      else if (es.length) es[es.length - 1].rows.push(r);
+    });
+    return es;
+  };
+  const cells = e => e.rows.flatMap(r => r.c);
+
+  // 3) 머리글: 소재지 건물명 (제n동) 제n층 제n호
+  const hm = out.header.match(/^(.*?)\s+(?:제?([^\s]+?)동\s+)?제?(지하\s*\d+|지\d+|\d+)층\s+제?([^\s]+?)호$/);
+  if (hm) {
+    const am = hm[1].match(/^(.*?\d+(?:-\d+)?)\s+(.+)$/);
+    out.addr = am ? am[1] : hm[1];
+    out.bname = am ? am[2] : '';
+    out.dong = hm[2] || ''; out.floor = hm[3].replace(/\s/g, ''); out.ho = hm[4];
+  }
+
+  // 4) 1동의 건물: 층별면적이 있는 마지막 표시번호
+  const FL = /^(.+?)\s+([\d,]+(?:\.\d+)?)㎡$/;
+  const bes = entries(sec.bld).filter(e => cells(e).some(c => FL.test(c.s)));
+  const be = bes[bes.length - 1];
+  if (be) {
+    const cs = cells(be), fx = (cs.find(c => FL.test(c.s)) || {}).x;
+    const col = cs.filter(c => Math.abs(c.x - fx) <= 6);
+    const pre = []; for (const c of col) { if (FL.test(c.s)) break; pre.push(c.s); }
+    out.structReg = pre.filter(s => /(조|지붕|슬래브|스라브|슬라브)$/.test(s) || /조\s/.test(s)).join(' ');
+    const fc = pre.find(s => /^\d+층$/.test(s));
+    const floors = col.filter(c => FL.test(c.s)).map(c => { const m = c.s.match(FL); return { nm: m[1].replace(/\s/g, ''), a: m[2].replace(/,/g, '') }; });
+    out.floorList = floors;
+    const ug = floors.some(f => /^(지하|지층|지\d)/.test(f.nm));
+    const ugN = floors.filter(f => /^(지하|지층|지\d)/.test(f.nm)).length;
+    const topN = Math.max(0, ...floors.filter(f => !/^(지하|지층|지\d|옥탑)/.test(f.nm)).map(f => parseInt(f.nm) || 0));
+    out.floors = `${fc ? parseInt(fc) : topN}/ ${ug ? Math.max(1, ugN) : 0}`;
+    out.bldUse = pre.filter(s => !/(조|지붕|슬래브|스라브|슬라브)$/.test(s) && !/^\d+층$/.test(s) && !/^제?\S+동$/.test(s)).join(' ');
+  }
+
+  // 5) 대지권의 목적인 토지
+  const lands = [];
+  (sec.land || []).forEach(r => {
+    const i = r.c.findIndex(c => /^[\d,]+(\.\d+)?㎡$/.test(c.s));
+    if (i > 0) lands.push({ jimok: r.c[i - 1].s, area: r.c[i].s.replace(/[,㎡]/g, '') });
+  });
+  if (lands.length) { out.lands = lands; out.siteArea = String(+lands.reduce((a, l) => a + +l.area, 0).toFixed(4)); }
+
+  // 6) 전유부분
+  const ucs = (sec.unit || []).flatMap(r => r.c);
+  const ua = ucs.filter(c => /^[\d,]+(\.\d+)?㎡$/.test(c.s)).pop();
+  if (ua) out.exArea = ua.s.replace(/[,㎡]/g, '');
+  const us = ucs.filter(c => /조$/.test(c.s)).pop();
+  if (us) out.unitStruct = us.s;
+
+  // 7) 대지권 비율 (한 칸에 있거나, '분의' 아래 칸에 분자)
+  const rrows = sec.right || [];
+  let ratio = null;
+  rrows.forEach((r, ri) => r.c.forEach(c => {
+    let m = c.s.match(/([\d,.]+)\s*분의\s*([\d,.]+)/);
+    if (m) { ratio = { den: m[1], num: m[2] }; return; }
+    m = c.s.match(/([\d,.]+)\s*분의$/);
+    if (m) {
+      for (let k = ri + 1; k < Math.min(rrows.length, ri + 4); k++) {
+        const n = rrows[k].c.find(d => Math.abs(d.x - c.x) <= 8 && /^[\d,.]+$/.test(d.s));
+        if (n) { ratio = { den: m[1], num: n.s }; break; }
+      }
+    }
+  }));
+  if (ratio) { out.landRight = `${ratio.num.replace(/,/g, '')}/${ratio.den.replace(/,/g, '')}`; out.landRightTxt = `${ratio.den}분의 ${ratio.num}`; }
+  out.landRightKind = rrows.some(r => /소유권대지권/.test(r.t)) ? '소유권대지권' : (rrows.some(r => /지상권/.test(r.t)) ? '지상권' : '');
+
+  // 8) 갑구: 매매(거래가액) 내역
+  const DT = /^(\d{4})년(\d{1,2})월(\d{1,2})일$/;
+  const d2 = m => `${m[1]}.${String(m[2]).padStart(2, '0')}.${String(m[3]).padStart(2, '0')}`;
+  out.trades = entries(sec.gap).map(e => {
+    const cs = cells(e), dates = cs.filter(c => DT.test(c.s));
+    const cause = cs.filter(c => c.x > 240 && c.x < 340).map(c => c.s);
+    const txt = cs.map(c => c.s).join(' ');
+    const price = (txt.match(/거래가액\s*금([\d,]+)원/) || [])[1];
+    const rtxt = cs.filter(c => c.x > 330).map(c => c.s).join(' ');
+    const share = (rtxt.match(/지분\s*([\d.]+분의\s*[\d.]+)/) || [])[1];
+    const purpose = cs.filter(c => c.x >= 70 && c.x < 170).map(c => c.s).join('');
+    const causeDate = dates.find(c => c.x > 240) || dates[0];
+    return { no: e.no, purpose, cause: cause.filter(s => !DT.test(s)).join(''), date: causeDate ? d2(causeDate.s.match(DT)) : '', price: price || '', share: share || '' };
+  }).filter(t => /매매/.test(t.cause));
+  const base = (() => { const d = String(baseDate || '').replace(/\D/g, ''); return d.length === 8 ? new Date(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6, 8)) : new Date(); })();
+  const lim = new Date(base); lim.setFullYear(lim.getFullYear() - 3);
+  out.recentTrades = out.trades.filter(t => { const p = t.date.split('.'); const d = new Date(+p[0], +p[1] - 1, +p[2]); return d >= lim && d <= base; });
+
+  // 9) 요약: 현재 소유자·지분, 유효한 을구 권리
+  const owners = [];
+  (sec.sumOwn || []).forEach(r => {
+    const f = r.c[0], rn = r.c.find(c => /^\d{6}-[\d*]{7}$/.test(c.s));
+    if (f && f.x < 60 && rn) {
+      const nm = f.s.replace(/\s*\((소유자|공유자)\)\s*$/, '');
+      const role = (f.s.match(/\((소유자|공유자)\)/) || [])[1] || '';
+      const sh = r.c.find(c => c.x > rn.x && /^(단독소유|[\d.]+분의\s*[\d.]+)$/.test(c.s));
+      owners.push({ name: nm, role, share: sh ? sh.s : '' });
+    } else if (f && f.x < 60 && /^\((소유자|공유자)\)$/.test(f.s) && owners.length) {
+      owners[owners.length - 1].role = f.s.replace(/[()]/g, '');
+    }
+  });
+  out.owners = owners;
+  out.owner = owners.length === 1 ? owners[0].name
+    : owners.map(o => `${o.name}${o.share && o.share !== '단독소유' ? `(지분 ${o.share})` : ''}`).join(', ');
+  out.rights = entries(sec.sumEul).map(e => {
+    const t = cells(e).filter(c => c.x < 500).map(c => c.s).join(' ').replace(/\s+/g, ' ');
+    const dt = (t.match(/(\d{4})년(\d{1,2})월(\d{1,2})일/) || null);
+    return t.replace(/(\d{4})년(\d{1,2})월(\d{1,2})일/, dt ? d2(dt) : '$&').replace(/제\d+호\s*/, '');
+  });
+  if (!sec.sumEul && !sec.sum) out.rights = null; // 요약 쪽이 없는 증명서
+  return out;
+}
+
+
+let PDFJS=null;
+function loadPdfjs(){if(PDFJS)return PDFJS;PDFJS=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+ sc.onload=()=>{try{window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';ok(window.pdfjsLib)}catch(e){no(e)}};
+ sc.onerror=()=>{PDFJS=null;no(new Error('PDF 도구를 불러오지 못했습니다. 인터넷 연결을 확인하세요.'))};document.head.appendChild(sc)});return PDFJS}
+async function pdfItems(file){
+ const lib=await loadPdfjs(),buf=new Uint8Array(await file.arrayBuffer());
+ const doc=await lib.getDocument({data:buf,cMapUrl:'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/cmaps/',cMapPacked:true}).promise;
+ const out=[];for(let p=1;p<=doc.numPages;p++){const tc=await (await doc.getPage(p)).getTextContent();tc.items.forEach(it=>{if(it.str&&it.str.trim())out.push({p,x:Math.round(it.transform[4]),y:Math.round(it.transform[5]),s:it.str})})}
+ return out}
+function regFloors(list){
+ const num=f=>/^\d+층$/.test(f.nm)?parseInt(f.nm):null,out=[];
+ for(let i=0;i<list.length;){let j=i;const n0=num(list[i]);
+  if(n0!=null)while(j+1<list.length&&num(list[j+1])===num(list[j])+1&&list[j+1].a===list[i].a)j++;
+  out.push(j>i?`${list[i].nm}~${list[j].nm} 각 ${list[i].a}`:`${list[i].nm} ${list[i].a}`);i=j+1}
+ return out.join('\n')}
+$('regPick').onclick=()=>$('regIn').click();
+$('regIn').onchange=async()=>{
+ const f=$('regIn').files[0];$('regIn').value='';if(!f)return;
+ if(S.mode!=='single'){$('regMsg').textContent='지금은 「단일 호수」에서만 채울 수 있습니다.';return}
+ $('regMsg').textContent=`${f.name} 읽는 중…`;
+ try{
+  const items=await pdfItems(f);
+  if(items.length<20)throw new Error('글자를 찾지 못했습니다. 사진(스캔)으로 된 PDF는 읽을 수 없습니다.');
+  const R=regParse(items,fv('baseDate'));
+  if(!R.header&&!R.exArea)throw new Error('등기사항전부증명서(집합건물) 양식이 아닌 것 같습니다.');
+  const set={},keep={};
+  // 비어 있을 때만 채움 (건축물대장 값 우선)
+  Object.assign(keep,{jibun:R.addr,bname:R.bname,dong:R.dong?R.dong+'동':'',floor:R.floor,ho:R.ho?R.ho+'호':'',exArea:R.exArea,siteArea:R.siteArea,floors:R.floors});
+  // 등기 기준으로 덮어씀
+  const rt=R.recentTrades||[],t0=rt[rt.length-1];
+  Object.assign(set,{owner:R.owner,regOwners:(R.owners||[]).map(o=>`${o.name}${o.role?` (${o.role})`:''} ${o.share}`).join(' / '),
+   landArea:R.landRight,structReg:R.structReg,floorAreas:R.floorList&&R.floorList.length?regFloors(R.floorList):'',regNo:R.regNo,
+   regRights:R.rights==null?'':(R.rights.length?R.rights.join('\n'):'기록사항 없음'),
+   selfDate:t0?t0.date:'',selfPrice:t0&&t0.price?t0.price:'',selfNote:t0?[t0.share?`지분 ${t0.share} 매매`:'매매',...rt.slice(0,-1).map(t=>`${t.date} ${t.price?t.price+'원':''}${t.share?` (지분 ${t.share})`:''}`)].join(', '):''});
+  let n=0;const hit=el=>{el.classList.add('filled');setTimeout(()=>el.classList.remove('filled'),2500);n++};
+  Object.keys(keep).forEach(k=>{const v=keep[k],el=document.querySelector(`[data-k="${k}"]`);if(!v||!el||el.value.trim())return;el.value=v;hit(el)});
+  Object.keys(set).forEach(k=>{const v=set[k],el=document.querySelector(`[data-k="${k}"]`);if(!v||!el)return;el.value=v;hit(el)});
+  if(!t0){['selfDate','selfPrice'].forEach(k=>{const el=document.querySelector(`[data-k="${k}"]`);if(el)el.value=''});const el=document.querySelector('[data-k="selfNote"]');if(el)el.value='최근 3년 이내 매매 없음'}
+  sync();
+  const w=[],cur=N(fv('exArea'));
+  if(R.exArea&&cur&&Math.abs(cur-N(R.exArea))>0.001)w.push(`전유면적이 등기(${R.exArea}㎡)와 입력값(${fv('exArea')}㎡)이 다릅니다`);
+  if(!R.landRight)w.push('대지권비율을 찾지 못했습니다');
+  if(R.rights==null)w.push('요약 쪽이 없어 을구 권리는 비워 두었습니다');
+  $('regMsg').textContent=`${n}개 항목을 채웠습니다.`+(w.length?' ⚠ '+w.join(' / '):' 초록색 칸을 확인하세요.');
+ }catch(e){$('regMsg').textContent='⚠ '+e.message}};
 
 blank();listSaved();
 }
