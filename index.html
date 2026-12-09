@@ -68,6 +68,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 .hist a{font-size:12.5px;color:var(--pp);background:#fff;border:1.5px solid var(--line);padding:4px 12px;border-radius:999px;text-decoration:none;cursor:pointer}
 .hist a:hover{border-color:var(--pp2)}
 details summary{color:var(--pp);font-weight:600}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px}
+.seg button{background:transparent;color:var(--pp);padding:6px 14px;font-size:13px}
+.seg button:hover{background:#e9e0fc}
+.seg button.on{background:var(--pp);color:#fff}
+.bigbox{background:var(--soft);border-radius:16px;padding:10px 16px}
+.big{font-size:21px;font-weight:800;color:var(--pp)}
 .spin{display:inline-block;width:13px;height:13px;border:2.5px solid var(--pp3);border-top-color:var(--pp);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
 @media(max-width:600px){main{padding:10px}.grid{grid-template-columns:1fr}.kv{grid-template-columns:96px 1fr}header h1{font-size:19px}}
@@ -534,7 +540,7 @@ async function pick(a){
   $('rt').innerHTML='<div class="msg">물건 종류를 고르고 조회를 누르세요. 본건 지번과 같은 거래는 노란색으로 표시돼요.</div>';
   ['lcSt','lpSt','luSt','bdSt','hpSt','rtSt'].forEach(id=>$(id).textContent='');
   try{await ensurePnuXY(a)}catch(e){}
-  CUR={a,data:{}};GS=null;$('gs').innerHTML=loading('건축물대장 기다리는 중');$('gsSt').textContent='';
+  CUR={a,data:{}};GS=null;GSVIEW='bld';$('gs').innerHTML=loading('건축물대장 기다리는 중');$('gsSt').textContent='';
   if(!a.pnu){$('pnuTxt').textContent='PNU를 찾지 못했어요';['lc','lp','lu','bd','hp'].forEach(id=>$(id).innerHTML='<div class="err">필지(PNU) 확인 실패 — 지번주소로 다시 검색해 보세요</div>');return}
   $('pnuTxt').textContent='PNU '+a.pnu+(a.x?`  ·  ${a.y.toFixed(6)}, ${a.x.toFixed(6)}`:'');
   renderLinks(a);
@@ -618,7 +624,7 @@ async function bldAll(op,a,onProg){
 }
 /* 동·호 표기 통일: '제101동'·'101동'·'101' → '101', 'B01호'·'지하1호'·'비01' → 'B1' */
 function normDH(s){
-  s=String(s||'').toUpperCase().replace(/\s/g,'').replace(/^제/,'').replace(/(동|호|번|실)$/,'');
+  s=String(s||'').toUpperCase().replace(/\s/g,'').replace(/^제/,'').replace(/^(지하|B)?\d+층(?=.)/,'').replace(/(동|호|번|실)$/,'');
   s=s.replace(/^(지하|지|비)/,'B');
   return s.replace(/(^|\D)0+(?=\d)/g,'$1');
 }
@@ -655,10 +661,7 @@ $('exposBtn').onclick=async()=>{
   box.innerHTML=loading('전유부');
   try{
     const kind=(CUR.data.bt||[]).map(t=>t.regstrGbCdNm).filter(Boolean);
-    if(!EXPOS||EXPOS.pnu!==a.pnu){
-      const rows=await bldAll('getBrExposPubuseAreaInfo',a,(n,t)=>box.innerHTML=loading(`전유부 ${n}/${t}건`));
-      EXPOS={pnu:a.pnu,rows};
-    }
+    await ensureExpos((n,t)=>box.innerHTML=loading(`전유부 ${n}/${t}건`));
     const rows=EXPOS.rows;
     if(!rows.length){
       box.innerHTML=`<div class="msg">이 지번에는 전유부가 없어요. ${kind.length&&!kind.some(k=>k.includes('집합'))?'건축물대장이 <b>일반건축물</b>(다가구·단독 등)이라 호별 전유부가 원래 없어요. 위 표제부·층별개요 면적을 쓰세요.':'집합건물이면 전유부가 다른 지번(대표지번)에 등재됐을 수 있어요.'}</div>`;return}
@@ -679,6 +682,7 @@ $('exposBtn').onclick=async()=>{
       <div class="scroll" style="margin-top:6px"><table><tr><th>구분</th><th>층</th><th>용도</th><th>구조</th><th class="n">면적(㎡)</th></tr>${it.map(i=>`<tr><td>${i.exposPubuseGbCd==='1'?'전유':'공용'}</td><td>${esc(i.flrNoNm||i.flrNo)}</td><td>${esc(i.mainPurpsCdNm)}${i.etcPurps?' / '+esc(i.etcPurps):''}</td><td>${esc(i.strctCdNm)}</td><td class="n">${fmt(i.area,4)}</td></tr>`).join('')}</table></div>`;
     CUR.data.ex={dong:dn,ho:hn,jy:sum(jy)};
     loadApt(a,dn,hn);
+    if(GS&&GS.f){GS.condo=null;GSVIEW='ho';gsRender()}
   }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`}
 };
 $('hoIn').onkeydown=e=>{if(e.key==='Enter')$('exposBtn').click()};
@@ -692,26 +696,31 @@ async function loadHouse(a){
     }else $('hp').innerHTML='<div class="msg">아파트·연립·다세대는 <b>공동주택가격</b>이라 호별로 공시돼요. 위 건축물대장에 동·호를 넣고 <b>전유부 조회</b>를 누르면 여기에 같이 나와요.</div>';
   }catch(e){$('hp').innerHTML=`<div class="err">${esc(e.message)}</div>`}
 }
-async function loadApt(a,dong,ho){
+async function loadApt(a,dong,ho,pick){
   $('hp').innerHTML=loading('공동주택가격');
   try{
-    const y0=new Date().getFullYear();const years=[0,1,2,3,4,5].map(i=>y0-i);
-    const res=await Promise.allSettled(years.map(y=>vwNedAll('getApartHousingPriceAttr',{pnu:a.pnu,stdrYear:y})));
-    let f=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);
-    if(!f.length){f=await vwNedAll('getApartHousingPriceAttr',{pnu:a.pnu})}
+    let f,res=[];
+    if(pick&&CUR.data.apAll)f=CUR.data.apAll.f;
+    else{const y0=new Date().getFullYear();const years=[0,1,2,3,4,5].map(i=>y0-i);
+    res=await Promise.allSettled(years.map(y=>vwNedAll('getApartHousingPriceAttr',{pnu:a.pnu,stdrYear:y})));
+    f=res.flatMap(r=>r.status==='fulfilled'?r.value:[]);
+    if(!f.length){f=await vwNedAll('getApartHousingPriceAttr',{pnu:a.pnu})}}
     if(!f.length){const er=res.find(r=>r.status==='rejected');$('hp').innerHTML=`<div class="msg">이 지번에 공동주택가격 자료가 없어요 (비주거 집합건물이거나 대표지번이 다름)</div>${er?`<div class="err">${esc(er.reason.message)}</div>`:''}`;return}
     const H=normDH(ho),D=normDH(dong);
-    let m=f.filter(r=>normDH(r.hoNm)===H&&(!D||!r.dongNm||normDH(r.dongNm)===D));
-    if(!m.length)m=f.filter(r=>normDH(r.hoNm)===H);
+    CUR.data.apAll={f,dong,ho};
+    let m=pick?f.filter(r=>(r.dongNm||'')+'|'+(r.hoNm||'')===pick):f.filter(r=>normDH(r.hoNm)===H&&(!D||!r.dongNm||normDH(r.dongNm)===D));
+    if(!m.length&&!pick)m=f.filter(r=>normDH(r.hoNm)===H);
     if(!m.length){
-      const hos=[...new Set(f.map(r=>(r.dongNm?r.dongNm+' ':'')+r.hoNm))].slice(0,40);
-      $('hp').innerHTML=`<div class="msg">'${esc(dong)} ${esc(ho)}'의 공동주택가격을 못 찾았어요. 공시가격에 등록된 호수 예: ${hos.map(h=>`<span class="tag">${esc(h)}</span>`).join('')}</div>`;return}
+      const keys=[...new Set(f.map(r=>(r.dongNm||'')+'|'+(r.hoNm||'')))].sort((x,y)=>x.localeCompare(y,'ko',{numeric:true})).slice(0,200);
+      $('hp').innerHTML=`<div class="msg">'${esc(dong)} ${esc(ho)}'와 표기가 달라 자동으로 못 찾았어요. 공시가격에 등록된 호를 눌러 골라 주세요:</div><div style="margin-top:6px">${keys.map(k=>`<span class="tag pickap" data-k="${esc(k)}" style="cursor:pointer">${esc(k.replace('|',' ').trim())}</span>`).join('')}</div>`;
+      $('hp').querySelectorAll('.pickap').forEach(el=>el.onclick=()=>loadAptPick(el.dataset.k));return}
     const seen=new Set();m=m.filter(r=>{const k=r.stdrYear+'|'+r.dongNm+'|'+r.hoNm;if(seen.has(k))return false;seen.add(k);return true}).sort((x,y)=>(+y.stdrYear)-(+x.stdrYear));
-    CUR.data.ap=m;$('hpSt').textContent='공동주택가격 '+(dong?dong+' ':'')+ho;
+    CUR.data.ap=m;$('hpSt').textContent='공동주택가격 '+(pick?pick.replace('|',' ').trim():(dong?dong+' ':'')+ho);
     $('hp').innerHTML=`<div class="scroll"><table><tr><th>연도</th><th>단지</th><th>동/호</th><th class="n">전용(㎡)</th><th class="n">공동주택가격(원)</th></tr>${m.slice(0,8).map(r=>`<tr><td>${esc(r.stdrYear)}</td><td>${esc(r.aphusNm)}</td><td>${esc(r.dongNm)} ${esc(r.hoNm)}</td><td class="n">${fmt(r.prvuseAr,2)}</td><td class="n"><b>${fmt(r.pblntfPc)}</b></td></tr>`).join('')}</table></div>`;
   }catch(e){$('hp').innerHTML=`<div class="err">${esc(e.message)}</div>`}
 }
 
+function loadAptPick(k){const A=CUR.data.apAll;if(!A)return;loadApt(CUR.a,A.dong,A.ho,k).then(()=>{if(GS&&GS.condo&&CUR.data.ap&&CUR.data.ap[0]){const p=CUR.data.ap[0];A.f.forEach(x=>{if((x.dongNm||'')+'|'+(x.hoNm||'')===k){x._alias=GS.condo.key}});gsRender()}})}
 /* ---------- 실거래가 ---------- */
 const RT={Land:'토지',SH:'단독·다가구',RH:'연립·다세대',Apt:'아파트',Offi:'오피스텔',Nrg:'상업·업무용',Indu:'공장·창고'};
 function umdOf(jibun){const t=String(jibun||'').split(/\s+/);for(let i=t.length-1;i>=0;i--){if(/(동|리|가|로)\d*$/.test(t[i])&&!/^\d/.test(t[i]))return t[i]}return ''}
@@ -795,61 +804,177 @@ function gsDerive(){
     r.label='전체 '+(t.mainPurpsCdNm||'')+' (층별개요 없음 → 연면적)';GS.rows=[r];
   }else GS.rows=[];
 }
+let GSMODE='sj',GSVIEW='bld';
+function gsDongHoList(){
+  const rows=(EXPOS&&EXPOS.pnu===CUR.a.pnu)?EXPOS.rows:[];const m=new Map();
+  rows.forEach(r=>{if(r.exposPubuseGbCd!=='1')return;const k=(r.dongNm||'')+'|'+(r.hoNm||'');if(!m.has(k))m.set(k,{dong:r.dongNm||'',ho:r.hoNm||'',flr:+r.flrNo||0})});
+  return [...m.entries()].sort((a,b)=>a[1].dong.localeCompare(b[1].dong,'ko',{numeric:true})||a[1].ho.localeCompare(b[1].ho,'ko',{numeric:true}));
+}
+async function ensureExpos(onProg){
+  const a=CUR.a;if(!EXPOS||EXPOS.pnu!==a.pnu){const rows=await bldAll('getBrExposPubuseAreaInfo',a,onProg);EXPOS={pnu:a.pnu,rows}}return EXPOS.rows;
+}
+/* 집합건물 호별: 친구 페이지(condo-standard-price.js)와 같은 방식 */
+function gsCondoRows(key){
+  const G=window.ArapGijunsiga,year=G.noticeYear(+GS.date.slice(0,4));
+  const [dong,ho]=key.split('|');
+  const rows=EXPOS.rows.filter(r=>(r.dongNm||'')===dong&&(r.hoNm||'')===ho);
+  const prim=rows.filter(r=>r.exposPubuseGbCd==='1');const p0=prim[0];
+  const mainTxt=p0?[p0.mainPurpsCdNm,p0.etcPurps].filter(Boolean).join(' '):'';
+  const mapped=(text,area)=>{
+    if(/지식산업센터|아파트형공장/.test(text))return 46;
+    if(!/근린생활/.test(text)&&/공장/.test(text)&&!/냉동|반도체|디스플레이/.test(text))return 48;
+    if(!/근린생활/.test(text)&&/업무시설/.test(text)&&!/오피스텔/.test(text))return 29;
+    return G.mapUse(text,area).use};
+  const primUses=new Set(prim.map(r=>mapped([r.mainPurpsCdNm,r.etcPurps].filter(Boolean).join(' '),+r.area||0)));
+  return rows.map(r=>{
+    const common=r.exposPubuseGbCd!=='1',label=[r.mainPurpsCdNm,r.etcPurps].filter(Boolean).join(' '),st=r.strctCdNm||r.etcStrct||'';
+    const use=common?mapped(mainTxt,+(p0&&p0.area)||0):mapped(label,+r.area||0);
+    const sNo=/프리케스트|프리캐스트/.test(st)?4:G.mapStructure(st)[0];
+    return {label:(common?'공용':'전유')+' · '+(r.flrNoNm||'')+' '+label,area:+r.area||0,structNo:sNo,group:G.structGroup(sNo,st),use:(common&&primUses.size!==1)?0:use,adj:1};
+  });
+}
+function gsLandEst(key){
+  const lc=CUR.data.lc||{},t=GS.titles[0]||{};
+  const site=+lc.lndpclAr||+t.platArea||0;const src=+lc.lndpclAr?'토지대장 면적':'건축물대장 대지면적';
+  const prim=EXPOS.rows.filter(r=>r.exposPubuseGbCd==='1');
+  const tot=prim.reduce((a,r)=>a+(+r.area||0),0);
+  const mine=prim.filter(r=>(r.dongNm||'')+'|'+(r.hoNm||'')===key).reduce((a,r)=>a+(+r.area||0),0);
+  if(!(site>0&&tot>0&&mine>0))return null;
+  return {v:Math.round(site*mine/tot*10000)/10000,site,src,mine,tot};
+}
+function gsCondoInit(key){
+  const lc=CUR.data.lc||{},est=gsLandEst(key);
+  GS.condo={key,rows:gsCondoRows(key),built:GS.f.built,top:GS.f.top,remodel:0,landMethod:'area',landArea:est?est.v:'',landEdited:false,est,parcelArea:+lc.lndpclAr||'',num:'',den:''};
+}
+function gsCondoCalc(){
+  const G=window.ArapGijunsiga,c=GS.condo,year=G.noticeYear(+GS.date.slice(0,4)),price=+GS.f.landPrice||0;
+  const errs=[];const loc=G.locIdx(year,price);if(!loc)errs.push('공시지가');if(!(c.built>0))errs.push('신축연도');
+  const la=c.landMethod==='ratio'?(+c.parcelArea)*(+c.num)/(+c.den):+c.landArea;
+  if(!(la>0))errs.push('대지권 면적');
+  let bYD=0,bSJ=0,area=0;const lines=c.rows.map(r=>{
+    const si=G.structIdx(year,r.structNo)/100,u=r.use?G.useIdx(year,r.use):0;if(!u)errs.push('용도지수');
+    const rr=G.residual(year,c.built,r.group,0),rrSJ=G.residual(year,c.built,r.group,+c.remodel||0);
+    const uYD=loc&&u?G.floorK(G.BASE[year]*si*(u/100)*(loc.idx/100)*rr):0,uSJ=loc&&u?G.floorK(G.BASE[year]*si*(u/100)*(loc.idx/100)*rrSJ*(+r.adj||0)):0;
+    const vYD=Math.round(uYD*r.area),vSJ=Math.round(uSJ*r.area);bYD+=vYD;bSJ+=vSJ;area+=r.area;return {u,rr,uYD,uSJ,vYD,vSJ}});
+  const land=la>0?Math.round(la*price):0;
+  return {errs:[...new Set(errs)],year,loc,lines,area,la,land,bYD,bSJ,totYD:bYD+land,totSJ:bSJ+land};
+}
 function gsRender(){
   const G=window.ArapGijunsiga,f=GS.f,t=GS.titles[GS.idx];
   const opt=(arr,v)=>arr.map(([k,l])=>`<option value="${k}"${String(k)===String(v)?' selected':''}>${esc(l)}</option>`).join('');
-  const useOpts=v=>G.USE.map(([g,items])=>`<optgroup label="${esc(g)}">${items.map(([no,l,ix])=>`<option value="${no}"${+no===+v?' selected':''}>${no}. ${esc(l)} (${G.useIdx(G.noticeYear(+GS.date.slice(0,4)),no)})</option>`).join('')}</optgroup>`).join('');
-  const isJip=/집합/.test(t.regstrGbCdNm||'');
-  let h='';
-  if(isJip)h+='<div class="msg" style="margin-bottom:8px">⚠ 집합건물이에요. 아파트·연립·다세대는 <b>공동주택가격</b>, 오피스텔·집합상가는 <b>국세청 고시 기준시가(홈택스)</b>가 우선이라 아래 값은 참고용이에요.</div>';
-  h+=`<div class="row" style="margin-bottom:8px">
+  const ny=G.noticeYear(+GS.date.slice(0,4));
+  const useOpts=v=>`<option value="0"${!v?' selected':''}>— 선택 —</option>`+G.USE.map(([g,items])=>`<optgroup label="${esc(g)}">${items.map(([no,l])=>`<option value="${no}"${+no===+v?' selected':''}>${no}. ${esc(l)} (${G.useIdx(ny,no)})</option>`).join('')}</optgroup>`).join('');
+  const isJip=/집합/.test(t.regstrGbCdNm||'')||(EXPOS&&EXPOS.pnu===CUR.a.pnu&&EXPOS.rows.length>0);
+  if(!isJip&&GSVIEW==='ho')GSVIEW='bld';
+  const seg=(id,items,v)=>`<span class="seg" id="${id}">${items.map(([k,l])=>`<button type="button" data-v="${k}" class="${k===v?'on':''}">${l}</button>`).join('')}</span>`;
+  let h=`<div class="row" style="margin-bottom:10px;gap:10px">
+    ${seg('gsMode',[['sj','상속·증여'],['yd','양도']],GSMODE)}
+    ${isJip?seg('gsView',[['bld','건물 전체'],['ho','호별']],GSVIEW):''}
     <label class="msg">평가기준일 <input type="date" id="gsDate" value="${GS.date}"></label>
-    ${GS.titles.length>1?`<label class="msg">동 <select id="gsDong">${GS.titles.map((x,i)=>`<option value="${i}"${i===GS.idx?' selected':''}>${esc([x.dongNm||'(동명 없음)',x.mainPurpsCdNm,fmt(x.totArea,0)+'㎡'].join(' · '))}</option>`).join('')}</select></label>`:''}
-  </div>
-  <div class="row" style="margin-bottom:8px;gap:10px">
-    <label class="msg">구조 <select id="gsStruct">${opt(G.STRUCT.map(s=>[s[0],s[0]+'. '+s[1]+' ('+G.structIdx(G.noticeYear(+GS.date.slice(0,4)),s[0])+')']),f.structNo)}</select></label>
-    <label class="msg">내용연수 <select id="gsGroup">${opt([[0,'자동'],[1,'Ⅰ 50년'],[2,'Ⅱ 40년'],[3,'Ⅲ 30년'],[4,'Ⅳ 20년']],f.group)}</select></label>
-    <label class="msg">신축연도 <input type="number" id="gsBuilt" value="${f.built||''}" style="width:90px"></label>
-    <label class="msg">대수선연도 <input type="number" id="gsRemodel" value="${f.remodel||''}" style="width:90px"></label>
-    <label class="msg">최고층수 <input type="number" id="gsTop" value="${f.top||''}" style="width:70px"></label>
     <label class="msg">공시지가(원/㎡) <input type="number" id="gsLand" value="${f.landPrice||''}" style="width:130px"></label>
-    <label class="msg">지붕 <select id="gsRoof">${opt([['1','슬래브·기와 등 (100)'],['0.8','패널·슬레이트 등 (80)'],['0.6','함석·천막 등 (60)']],f.roof)}</select></label>
-    <label class="msg">지능형건축물 <select id="gsIntel">${opt([[0,'없음'],[1.1,'3·4등급 (110)'],[1.2,'1·2등급 (120)']],f.intel)}</select></label>
   </div>`;
-  const year=+GS.date.slice(0,4);
-  const res=G.compute({year,structNo:f.structNo,structText:f.structText,group:f.group,built:f.built,remodel:f.remodel,top:f.top,landPrice:f.landPrice,roof:f.roof,intel:f.intel,rows:GS.rows});
-  if(!res.ready)h+=`<div class="err">입력 필요: ${res.missing.join(', ')}</div>`;
-  else{
-    h+=`<div class="row" style="gap:14px;margin:6px 0 10px">
-      <div class="card" style="margin:0;padding:10px 14px;background:var(--soft);border:0"><div class="msg">상속·증여 기준시가</div><div style="font-size:20px;font-weight:800;color:var(--pp)">${fmt(res.totSJ)}원</div></div>
-      <div class="card" style="margin:0;padding:10px 14px;background:#fff"><div class="msg">양도 기준시가</div><div style="font-size:20px;font-weight:800">${fmt(res.totYD)}원</div></div>
+  let chip='';
+  if(GSVIEW==='ho'){
+    const list=gsDongHoList();
+    if(!list.length){h+=`<div class="msg">호 목록을 불러오는 중…</div>`;$('gs').innerHTML=h;gsBind();ensureExpos().then(()=>gsRender()).catch(e=>{$('gs').innerHTML+=`<div class="err">${esc(e.message)}</div>`});return}
+    if(!GS.condo||!list.some(([k])=>k===GS.condo.key)){const pre=CUR.data.ex?list.find(([k,v])=>normDH(v.ho)===normDH(CUR.data.ex.ho)&&(!CUR.data.ex.dong||normDH(v.dong)===normDH(CUR.data.ex.dong))):null;gsCondoInit((pre||list[0])[0])}
+    const c=GS.condo,r=gsCondoCalc();
+    const isHouse=c.rows.some(x=>x.use===1||x.use===2)&&!c.rows.some(x=>x.use&&x.use!==1&&x.use!==2);
+    let hp=null;
+    if(isHouse){
+      const A=CUR.data.apAll;
+      if(!A&&!GS._apLoading){GS._apLoading=true;const [d0,h0]=c.key.split('|');loadApt(CUR.a,d0,h0).finally(()=>{GS._apLoading=false;gsRender()})}
+      if(A){const [d0,h0]=c.key.split('|');const y=+GS.date.slice(0,4),useY=GS.date.slice(5)>='04-30'?y:y-1;
+        const m=A.f.filter(x=>x._alias===c.key||(normDH(x.hoNm)===normDH(h0)&&(!d0||!x.dongNm||normDH(x.dongNm)===normDH(d0)))).sort((p,q)=>(+q.stdrYear)-(+p.stdrYear));
+        hp=m.find(x=>+x.stdrYear<=useY)||null;if(hp)hp._useY=useY}
+    }
+    h+=`<div class="row" style="margin-bottom:8px;gap:10px">
+      <label class="msg">동·호 <select id="gsHo">${list.map(([k,v])=>`<option value="${esc(k)}"${k===c.key?' selected':''}>${esc((v.dong?v.dong+' ':'')+v.ho)}</option>`).join('')}</select></label>
+      <label class="msg">신축연도 <input type="number" id="gcBuilt" value="${c.built||''}" style="width:90px"></label>
+      ${GSMODE==='sj'?`<label class="msg">대수선연도 <input type="number" id="gcRemodel" value="${c.remodel||''}" style="width:90px"></label>`:''}
     </div>
-    <div class="msg" style="margin-bottom:8px">${res.year}년 고시 · 신축가격기준액 ${fmt(res.base)}원 · 위치지수 ${res.loc.no}번 ${res.loc.idx} · 잔가율 ${res.rr} (양도 ${res.rrYD}) · 최고층수 조정 ${res.fIdx??'-'} · 연면적 조정 ${res.adjIInon}</div>`;
+    <div class="row" style="margin-bottom:8px;gap:10px">
+      <label class="msg">대지권 ${seg('gcLM',[['area','면적 입력'],['ratio','비율 입력']],c.landMethod)}</label>
+      ${c.landMethod==='area'?`<label class="msg">대지권 면적(㎡) <input type="number" step="0.0001" id="gcLA" value="${c.landArea}" style="width:120px;${c.landEdited?'':'background:#fff8e1'}"></label>
+        <span class="msg">${c.est?(c.landEdited?`직접 수정함 · <a href="#" id="gcEst" style="color:var(--pp)">추정 ${fmt(c.est.v,4)}㎡로 되돌리기</a>`:`<b style="color:var(--warn)">추정</b> = ${c.est.src} ${fmt(c.est.site,2)}㎡ × 이 호 전유 ${fmt(c.est.mine,4)} ÷ 전체 전유 ${fmt(c.est.tot,4)}`):'추정 불가 — 직접 입력'}</span>`
+        :`<label class="msg">필지면적(㎡) <input type="number" id="gcPA" value="${c.parcelArea}" style="width:110px"></label><label class="msg">지분 <input type="number" id="gcNum" value="${c.num}" style="width:90px"> / <input type="number" id="gcDen" value="${c.den}" style="width:90px"></label>`}
+      <span class="msg">등기부와 다르면 고쳐 주세요</span>
+    </div>`;
+    if(hp){chip='공동주택가격 '+fmt(Math.round(+hp.pblntfPc/10000))+'만원';
+      h=h.replace(/<div class="row" style="margin-bottom:8px;gap:10px">\s*<label class="msg">대지권[\s\S]*$/,'');
+      h+=`<div class="row" style="gap:14px;margin:6px 0 10px"><div class="bigbox"><div class="msg">기준시가 = 공동주택가격 (${esc(c.key.replace('|',' ').trim())})</div><div class="big">${fmt(hp.pblntfPc)}원</div><div class="msg">${esc(hp.aphusNm||'')} · ${hp.stdrYear}년 공시 · 전용 ${fmt(hp.prvuseAr,2)}㎡ · 토지+건물 일괄 (상속·증여·양도 동일)</div></div>
+      <div class="msg">${+hp.pblntfPc<=1e9?'10억 이하 → 감정기관 1곳':'10억 초과 → 감정기관 2곳 이상'}<br>평가기준일 ${GS.date} → ${hp._useY}년 공시가격 적용 (매년 4월 말 공시 전이면 전년도)</div></div>
+      <div class="msg">주택은 직접 계산하지 않고 국토부 공동주택가격을 그대로 써요. 호수가 안 맞으면 아래 <b>주택 공시가격</b> 칸에서 직접 고를 수 있어요.</div>`;
+      CUR.data.gs={sj:+hp.pblntfPc,yd:+hp.pblntfPc,date:GS.date,ho:c.key.replace('|',' ').trim()+' 공동주택가격'};
+      $('gs').innerHTML=h;$('gsSt').textContent=chip;gsBind();return}
+    if(isHouse)h+=`<div class="msg" style="margin-bottom:6px">${CUR.data.apAll?'⚠ 이 호의 공동주택가격을 찾지 못해 계산값을 보여줘요. 아래 주택 공시가격 칸에서 호를 직접 골라 보세요.':'공동주택가격 불러오는 중…'}</div>`;
+    else h+='<div class="msg" style="margin-bottom:6px">오피스텔·상업용 건물이 호별로 고시돼 있으면 홈택스 고시가격이 우선이에요.</div>';
+    if(r.errs.length)h+=`<div class="err">입력 필요: ${r.errs.join(', ')}</div>`;
+    else{const tot=GSMODE==='sj'?r.totSJ:r.totYD;chip=(GSMODE==='sj'?'상증 ':'양도 ')+fmt(Math.round(tot/10000))+'만원';
+      h+=`<div class="row" style="gap:14px;margin:6px 0 10px"><div class="bigbox"><div class="msg">${GSMODE==='sj'?'상속·증여':'양도'} 기준시가 (${esc(c.key.replace('|',' ').trim())})</div><div class="big">${fmt(tot)}원</div><div class="msg">건물 ${fmt(GSMODE==='sj'?r.bSJ:r.bYD)} + 대지권${c.landMethod==='area'&&!c.landEdited?'(추정)':''} ${fmt(r.la,4)}㎡ × ${fmt(f.landPrice)} = ${fmt(r.land)}</div></div>
+      <div class="msg">${r.totYD<=1e9?'10억 이하 → 감정기관 1곳':'10억 초과 → 감정기관 2곳 이상'} (양도 기준 ${fmt(r.totYD)}원으로 판단)<br>${r.year}년 고시 · 위치지수 ${r.loc.no}번 ${r.loc.idx} · 면적 합계 ${fmt(r.area,4)}㎡</div></div>`;}
+    h+=`<div class="scroll"><table><tr><th>부분</th><th>구조</th><th>용도지수</th><th class="n">면적(㎡)</th><th class="n">잔가율</th>${GSMODE==='sj'?'<th class="n">조정률</th>':''}<th class="n">㎡당</th><th class="n">금액(원)</th></tr>`;
+    c.rows.forEach((x,i)=>{const L=r.lines[i];h+=`<tr><td>${esc(x.label)}</td><td><select data-c="${i}" data-k="structNo" style="max-width:170px">${opt(G.STRUCT.map(s=>[s[0],s[0]+'. '+s[1]]),x.structNo)}</select></td>
+      <td><select data-c="${i}" data-k="use" style="max-width:200px">${useOpts(x.use)}</select></td><td class="n"><input data-c="${i}" data-k="area" type="number" step="0.0001" value="${x.area}" style="width:95px;text-align:right"></td>
+      <td class="n">${L.rr??''}</td>${GSMODE==='sj'?`<td class="n"><input data-c="${i}" data-k="adj" type="number" step="0.01" value="${x.adj}" style="width:65px;text-align:right"></td>`:''}<td class="n">${fmt(GSMODE==='sj'?L.uSJ:L.uYD)}</td><td class="n"><b>${fmt(GSMODE==='sj'?L.vSJ:L.vYD)}</b></td></tr>`});
+    h+='</table></div><div class="msg" style="margin-top:6px">건물 = Σ(부분면적 × ㎡당) · ㎡당 = 신축가격기준액 × 구조 × 용도 × 위치지수 × 잔가율'+(GSMODE==='sj'?' × 조정률(기본 1, 검토 후 입력)':'')+' → 천원 미만 절사 · 공용부분 포함</div>';
+  }else{
+    h+=`${GS.titles.length>1?`<div class="row" style="margin-bottom:8px"><label class="msg">동 <select id="gsDong">${GS.titles.map((x,i)=>`<option value="${i}"${i===GS.idx?' selected':''}>${esc([x.dongNm||'(동명 없음)',x.mainPurpsCdNm,fmt(x.totArea,0)+'㎡'].join(' · '))}</option>`).join('')}</select></label></div>`:''}
+    <div class="row" style="margin-bottom:8px;gap:10px">
+      <label class="msg">구조 <select id="gsStruct">${opt(G.STRUCT.map(s=>[s[0],s[0]+'. '+s[1]+' ('+G.structIdx(ny,s[0])+')']),f.structNo)}</select></label>
+      <label class="msg">내용연수 <select id="gsGroup">${opt([[0,'자동'],[1,'Ⅰ 50년'],[2,'Ⅱ 40년'],[3,'Ⅲ 30년'],[4,'Ⅳ 20년']],f.group)}</select></label>
+      <label class="msg">신축연도 <input type="number" id="gsBuilt" value="${f.built||''}" style="width:90px"></label>
+      <label class="msg">최고층수 <input type="number" id="gsTop" value="${f.top||''}" style="width:70px"></label>
+      ${GSMODE==='sj'?`<label class="msg">대수선연도 <input type="number" id="gsRemodel" value="${f.remodel||''}" style="width:90px"></label>
+      <label class="msg">지붕 <select id="gsRoof">${opt([['1','슬래브·기와 등 (100)'],['0.8','패널·슬레이트 등 (80)'],['0.6','함석·천막 등 (60)']],f.roof)}</select></label>
+      <label class="msg">지능형건축물 <select id="gsIntel">${opt([[0,'없음'],[1.1,'3·4등급 (110)'],[1.2,'1·2등급 (120)']],f.intel)}</select></label>`:''}
+    </div>`;
+    if(isJip)h+='<div class="msg" style="margin-bottom:8px">집합건물이라 건물 전체 값은 참고용이에요. 호 단위는 <b>호별</b>을 누르세요.</div>';
+    const res=G.compute({year:+GS.date.slice(0,4),structNo:f.structNo,structText:f.structText,group:f.group,built:f.built,remodel:f.remodel,top:f.top,landPrice:f.landPrice,roof:f.roof,intel:f.intel,rows:GS.rows});
+    if(!res.ready)h+=`<div class="err">입력 필요: ${res.missing.join(', ')}</div>`;
+    else{const tot=GSMODE==='sj'?res.totSJ:res.totYD;chip=(GSMODE==='sj'?'상증 ':'양도 ')+fmt(Math.round(tot/10000))+'만원';
+      h+=`<div class="row" style="gap:14px;margin:6px 0 10px"><div class="bigbox"><div class="msg">${GSMODE==='sj'?'상속·증여':'양도'} 건물 기준시가</div><div class="big">${fmt(tot)}원</div></div>
+      <div class="msg">${res.year}년 고시 · 신축가격기준액 ${fmt(res.base)}원 · 위치지수 ${res.loc.no}번 ${res.loc.idx} · 잔가율 ${GSMODE==='sj'?res.rr:res.rrYD}${GSMODE==='sj'?` · 층수 조정 ${res.fIdx??'-'} · 연면적 조정 ${res.adjIInon}`:''}<br>${GSMODE==='sj'?'개별특성 조정률 적용 (상속·증여)':'개별특성 조정률 미적용 (양도·소득세법)'}</div></div>`;}
+    h+=`<div class="scroll"><table><tr><th>층·용도</th><th>용도지수</th>${GSMODE==='sj'?'<th>층 특성(조정률)</th>':''}<th class="n">면적(㎡)</th>${GSMODE==='sj'?'<th class="n">조정률</th>':''}<th class="n">㎡당</th><th class="n">금액(원)</th></tr>`;
+    GS.rows.forEach((r,i)=>{const L=res.lines[i]||{};
+      h+=`<tr><td>${esc(r.label||r.floor)}${r.note?`<br><span class="err" style="font-weight:500">${esc(r.note)}</span>`:''}</td>
+        <td><select data-i="${i}" data-k="use" style="max-width:220px">${useOpts(r.use)}</select></td>
+        ${GSMODE==='sj'?`<td><select data-i="${i}" data-k="ftype" style="max-width:220px">${opt(G.FLOORTYPE.map(x=>[x[0],x[1]]),r.ftype)}</select></td>`:''}
+        <td class="n"><input data-i="${i}" data-k="area" type="number" step="0.01" value="${r.area}" style="width:95px;text-align:right"></td>
+        ${GSMODE==='sj'?`<td class="n">${L.adj!=null?Math.round(L.adj*1000)/1000:''}</td>`:''}<td class="n">${fmt(GSMODE==='sj'?L.unitSJ:L.unitYD)}</td><td class="n"><b>${fmt(GSMODE==='sj'?L.vSJ:L.vYD)}</b></td></tr>`});
+    h+='</table></div>';
+    h+=`<details style="margin-top:8px"><summary class="msg" style="cursor:pointer">자동 판단 근거 보기</summary><div class="msg" style="margin-top:4px">${GS.notes.map(esc).join('<br>')}<br>㎡당 = 신축가격기준액 × 구조지수 × 용도지수 × 위치지수 × 잔가율 × 개별특성조정률(상속·증여만) → 1,000원 미만 절사 → × 면적</div></details>`;
+    CUR.data.gs=res.ready?{sj:res.totSJ,yd:res.totYD,date:GS.date}:null;
   }
-  h+=`<div class="scroll"><table><tr><th>층·용도</th><th>용도지수</th><th>층 특성(조정률)</th><th class="n">면적(㎡)</th><th class="n">조정률</th><th class="n">㎡당(상증)</th><th class="n">상속·증여(원)</th><th class="n">양도(원)</th></tr>`;
-  GS.rows.forEach((r,i)=>{const L=res.lines[i]||{};
-    h+=`<tr><td>${esc(r.label||r.floor)}${r.note?`<br><span class="err" style="font-weight:500">${esc(r.note)}</span>`:''}</td>
-      <td><select data-i="${i}" data-k="use" style="max-width:220px">${useOpts(r.use)}</select></td>
-      <td><select data-i="${i}" data-k="ftype" style="max-width:220px">${opt(G.FLOORTYPE.map(x=>[x[0],x[1]]),r.ftype)}</select></td>
-      <td class="n"><input data-i="${i}" data-k="area" type="number" step="0.01" value="${r.area}" style="width:95px;text-align:right"></td>
-      <td class="n">${L.adj!=null?Math.round(L.adj*1000)/1000:''}</td><td class="n">${fmt(L.unitSJ)}</td><td class="n"><b>${fmt(L.vSJ)}</b></td><td class="n">${fmt(L.vYD)}</td></tr>`});
-  h+='</table></div>';
-  h+=`<details style="margin-top:8px"><summary class="msg" style="cursor:pointer">자동 판단 근거 보기</summary><div class="msg" style="margin-top:4px">${GS.notes.map(esc).join('<br>')}<br>㎡당 = 신축가격기준액 × 구조지수 × 용도지수 × 위치지수 × 잔가율 × 개별특성조정률(상속·증여만) → 1,000원 미만 절사 → × 면적</div></details>`;
-  $('gs').innerHTML=h;
-  $('gsSt').textContent=res.ready?'상증 '+fmt(Math.round(res.totSJ/10000))+'만원':'';
-  CUR.data.gs=res.ready?{sj:res.totSJ,yd:res.totYD,date:GS.date}:null;
+  if(GSVIEW==='ho'){const r=gsCondoCalc();CUR.data.gs=r.errs.length?null:{sj:r.totSJ,yd:r.totYD,date:GS.date,ho:GS.condo.key.replace('|',' ').trim()}}
+  $('gs').innerHTML=h;$('gsSt').textContent=chip;gsBind();
+}
+function gsBind(){
   const on=(id,fn)=>{const el=$(id);if(el)el.onchange=fn};
+  const segOn=(id,fn)=>{const el=$(id);if(el)el.querySelectorAll('button').forEach(b=>b.onclick=()=>fn(b.dataset.v))};
+  segOn('gsMode',v=>{GSMODE=v;gsRender()});segOn('gsView',v=>{GSVIEW=v;gsRender()});
+  segOn('gcLM',v=>{GS.condo.landMethod=v;gsRender()});
   on('gsDate',e=>{GS.date=e.target.value||GS.date;const lp=gsLandPrice(GS.date);GS.f.landPrice=lp.v;GS.notes[2]='부속토지 '+lp.why;gsRender()});
+  on('gsLand',e=>{GS.f.landPrice=+e.target.value;gsRender()});
   on('gsDong',e=>{GS.idx=+e.target.value;gsDerive();gsRender()});
   on('gsStruct',e=>{GS.f.structNo=+e.target.value;GS.f.structText='';gsRender()});
   on('gsGroup',e=>{GS.f.group=+e.target.value;gsRender()});
   on('gsBuilt',e=>{GS.f.built=+e.target.value;gsRender()});
   on('gsRemodel',e=>{GS.f.remodel=+e.target.value;gsRender()});
   on('gsTop',e=>{GS.f.top=+e.target.value;gsRender()});
-  on('gsLand',e=>{GS.f.landPrice=+e.target.value;gsRender()});
   on('gsRoof',e=>{GS.f.roof=e.target.value;gsRender()});
   on('gsIntel',e=>{GS.f.intel=+e.target.value;gsRender()});
-  $('gs').querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{const r=GS.rows[+el.dataset.i],k=el.dataset.k;if(k==='use'){r.use=+el.value;r.useOvr=''}else if(k==='area')r.area=+el.value;else r.ftype=el.value;gsRender()});
+  on('gsHo',e=>{const old=GS.condo;gsCondoInit(e.target.value);Object.assign(GS.condo,{built:old.built,remodel:old.remodel});gsRender()});
+  on('gcBuilt',e=>{GS.condo.built=+e.target.value;gsRender()});
+  on('gcRemodel',e=>{GS.condo.remodel=+e.target.value;gsRender()});
+  on('gcLA',e=>{GS.condo.landArea=e.target.value;GS.condo.landEdited=true;gsRender()});
+  const ge=$('gcEst');if(ge)ge.onclick=ev=>{ev.preventDefault();GS.condo.landArea=GS.condo.est.v;GS.condo.landEdited=false;gsRender()};
+  on('gcPA',e=>{GS.condo.parcelArea=e.target.value;gsRender()});
+  on('gcNum',e=>{GS.condo.num=e.target.value;gsRender()});
+  on('gcDen',e=>{GS.condo.den=e.target.value;gsRender()});
+  $('gs').querySelectorAll('[data-i]').forEach(el=>el.onchange=()=>{const r=GS.rows[+el.dataset.i],k=el.dataset.k;if(k==='use'){r.use=+el.value;r.useOvr=''}else if(k==='area')r.area=+el.value;else r.ftype=el.value;gsRender()});
+  $('gs').querySelectorAll('[data-c]').forEach(el=>el.onchange=()=>{const r=GS.condo.rows[+el.dataset.c],k=el.dataset.k;
+    if(k==='structNo'){r.structNo=+el.value;r.group=window.ArapGijunsiga.structGroup(r.structNo,'')}else r[k]=+el.value;gsRender()});
 }
 
 /* ---------- 요약 / 이력 ---------- */
@@ -860,7 +985,7 @@ $('copySum').onclick=()=>{
   if(D.lp)L.push('■ 공시지가: '+D.lp.slice(0,3).map(r=>`${r.stdrYear} ${fmt(r.pblntfPclnd)}`).join(' · ')+' (원/㎡)');
   if(D.lu)L.push('■ 이용계획: '+[...D.lu.inc,...D.lu.cf.map(x=>x+'(저촉)')].join(', '));
   if(D.bt&&D.bt.length)D.bt.forEach(t=>L.push(`■ 건물: ${[t.bldNm,t.dongNm].filter(Boolean).join(' ')} ${t.mainPurpsCdNm||''} ${t.strctCdNm||''} 지상${t.grndFlrCnt}/지하${t.ugrndFlrCnt} 연${fmt(t.totArea,2)}㎡ 사용승인 ${ymd(t.useAprDay)}`));
-  if(D.gs)L.push(`■ 건물 기준시가(${D.gs.date}): 상속·증여 ${fmt(D.gs.sj)}원 / 양도 ${fmt(D.gs.yd)}원`);
+  if(D.gs)L.push(`■ 기준시가${D.gs.ho?' '+D.gs.ho:''}(${D.gs.date}): 상속·증여 ${fmt(D.gs.sj)}원 / 양도 ${fmt(D.gs.yd)}원`);
   if(D.ex)L.push(`■ 전유: ${D.ex.dong} ${D.ex.ho} ${fmt(D.ex.jy,4)}㎡`);
   if(D.hp)L.push('■ 개별주택가격: '+D.hp.slice(0,2).map(r=>`${r.stdrYear} ${fmt(r.housePc)}원`).join(' · '));
   if(D.ap)L.push('■ 공동주택가격: '+D.ap.slice(0,2).map(r=>`${r.stdrYear} ${fmt(r.pblntfPc)}원`).join(' · '));
