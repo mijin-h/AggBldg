@@ -5,62 +5,72 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>APAC 탁상 통합조회</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/webfontworld/gmarket/GmarketSans.css">
 <style>
-:root{--navy:#14284b;--navy2:#24406f;--blue:#3a6ea5;--line:#d9dfe8;--bg:#f4f6f9;--muted:#6b7686;--ok:#1d7a4f;--warn:#b45309;--err:#b42318}
+:root{--pp:#7c5cd6;--pp2:#9b7fe8;--pp3:#c9b8f7;--soft:#f3eefe;--line:#e6ddfb;--bg:#faf7ff;--ink:#2e2547;--muted:#8a7fa6;--ok:#2f9e6b;--warn:#d9822b;--err:#d6456b;--pink:#ffd6e8}
 *{box-sizing:border-box}
-body{margin:0;font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:var(--bg);color:#1b2330;font-size:14px;line-height:1.5}
-header{background:var(--navy);color:#fff;padding:14px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10}
-header h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.2px}
-header .sub{font-size:12px;opacity:.7}
+body{margin:0;font-family:Pretendard,-apple-system,"Malgun Gothic",sans-serif;background:#f7f4fd;color:var(--ink);font-size:14px;line-height:1.55}
+header{background:#fff;color:var(--ink);padding:14px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:10;border-bottom:2px solid var(--line)}
+header h1{font-family:GmarketSans,Pretendard,sans-serif;font-size:21px;margin:0;font-weight:700;color:var(--pp);letter-spacing:-.3px}
+header .sub{font-size:12px;color:var(--muted)}
 header button{margin-left:auto}
-main{max-width:1180px;margin:0 auto;padding:16px}
-.card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
-.card h2{font-size:15px;margin:0 0 10px;color:var(--navy);display:flex;align-items:center;gap:8px}
-.card h2 .st{font-size:12px;font-weight:500;color:var(--muted)}
-input,select,textarea{font:inherit;border:1px solid var(--line);border-radius:7px;padding:8px 10px;background:#fff;color:inherit}
-input:focus,select:focus,textarea:focus{outline:2px solid #bcd0ea;border-color:var(--blue)}
-button{font:inherit;border:1px solid var(--navy2);background:var(--navy2);color:#fff;border-radius:7px;padding:8px 14px;cursor:pointer;white-space:nowrap}
-button.ghost{background:#fff;color:var(--navy2)}
-header button.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+main{max-width:1180px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:20px;padding:16px 18px;margin-bottom:16px;box-shadow:none}
+.card h2{font-family:GmarketSans,Pretendard,sans-serif;font-weight:700;font-size:16.5px;letter-spacing:-.3px;margin:0 0 12px;color:var(--pp);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h2 .st{font-family:Pretendard,sans-serif;font-size:12px;font-weight:600;color:var(--pp);background:var(--soft);padding:2px 10px;border-radius:999px}
+.card h2 .st:empty{display:none}
+input,select,textarea{font:inherit;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;color:inherit}
+input:focus,select:focus,textarea:focus{outline:3px solid #e3d8fd;border-color:var(--pp2)}
+button{font:inherit;font-weight:600;border:0;background:var(--pp);color:#fff;border-radius:999px;padding:9px 18px;cursor:pointer;white-space:nowrap;transition:background .15s}
+button:hover{background:#6a4bc4}
+button.ghost{background:var(--soft);color:var(--pp)}
+button.ghost:hover{background:#e9e0fc}
+header button.ghost{background:var(--soft);color:var(--pp);box-shadow:none}
 button:disabled{opacity:.5;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1;min-width:200px}
 #results{margin-top:10px}
-.res{padding:9px 10px;border:1px solid var(--line);border-radius:7px;margin-bottom:6px;cursor:pointer;background:#fafbfd}
-.res:hover{border-color:var(--blue);background:#eef4fb}
+.res{padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:7px;cursor:pointer;background:#fff}
+.res:hover{border-color:var(--pp2);background:var(--soft)}
 .res b{display:block}
 .res span{color:var(--muted);font-size:12.5px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px}
-.kv{display:grid;grid-template-columns:120px 1fr;border-top:1px solid var(--line)}
-.kv div{padding:6px 8px;border-bottom:1px solid var(--line)}
-.kv div:nth-child(odd){background:#f3f6fa;color:#3b4656;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
+.kv{display:grid;grid-template-columns:120px 1fr;border-radius:12px;overflow:hidden;border:1.5px solid var(--line)}
+.kv div{padding:7px 10px;border-bottom:1px solid var(--line)}
+.kv div:nth-last-child(-n+2){border-bottom:0}
+.kv div:nth-child(odd){background:var(--soft);color:#5b4f7d;font-size:13px;font-weight:600}
+.scroll{overflow-x:auto;border-radius:12px;border:1.5px solid var(--line)}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{border:1px solid var(--line);padding:5px 7px;text-align:left;vertical-align:top}
-th{background:#eef2f7;color:#2b3545;font-weight:600;white-space:nowrap}
+th,td{border-bottom:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:var(--soft);color:#5b4f7d;font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td,table tr:hover td{background:#fcfaff}
 td.n,th.n{text-align:right;white-space:nowrap}
-.scroll{overflow-x:auto}
-.links{display:flex;flex-wrap:wrap;gap:6px}
-.links a{display:inline-block;padding:7px 12px;border:1px solid var(--line);border-radius:999px;color:var(--navy2);text-decoration:none;background:#fff;font-size:13px}
-.links a:hover{border-color:var(--blue);background:#eef4fb}
-.tag{display:inline-block;padding:2px 8px;border-radius:999px;background:#e8eef7;color:var(--navy2);font-size:12px;margin:2px 4px 2px 0}
-.tag.inc{background:#dff3e8;color:var(--ok)}
-.tag.cf{background:#fdf0dc;color:var(--warn)}
+.links{display:flex;flex-wrap:wrap;gap:7px}
+.links a{display:inline-block;padding:7px 14px;border-radius:999px;color:var(--pp);text-decoration:none;background:var(--soft);font-size:13px;font-weight:600}
+.links a:hover{background:var(--pp);color:#fff}
+.tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--pp);font-size:12px;font-weight:600;margin:2px 4px 2px 0}
+.tag.inc{background:#e2f6ec;color:var(--ok)}
+.tag.cf{background:#ffeeda;color:var(--warn)}
+.pickho:hover{background:var(--pp);color:#fff}
 .msg{font-size:12.5px;color:var(--muted)}
-.err{color:var(--err);font-size:12.5px}
-.hi td{background:#fff8e1}
-.cancel td{color:#999;text-decoration:line-through}
-.addrbar{font-size:16px;font-weight:700;color:var(--navy)}
+.err{color:var(--err);font-size:12.5px;font-weight:600}
+.hi td{background:#fff1c9 !important}
+.cancel td{color:#b3abc6;text-decoration:line-through}
+.addrbar{font-family:GmarketSans,Pretendard,sans-serif;font-weight:700;font-size:20px;letter-spacing:-.4px;color:var(--ink)}
 .pnu{font-size:12px;color:var(--muted);font-family:ui-monospace,Consolas,monospace}
 #settings{display:none}
 #settings.open{display:block}
-.set label{display:block;font-size:12.5px;color:#3b4656;margin:8px 0 3px}
+.set label{display:block;font-size:12.5px;color:#5b4f7d;font-weight:600;margin:10px 0 4px}
 .set input{width:100%}
 .hidden{display:none}
 .hist{display:flex;flex-wrap:wrap;gap:6px}
-.hist a{font-size:12.5px;color:var(--navy2);background:#fff;border:1px solid var(--line);padding:4px 10px;border-radius:999px;text-decoration:none;cursor:pointer}
-.spin{display:inline-block;width:12px;height:12px;border:2px solid #c9d4e3;border-top-color:var(--navy2);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}
+.hist a{font-size:12.5px;color:var(--pp);background:#fff;border:1.5px solid var(--line);padding:4px 12px;border-radius:999px;text-decoration:none;cursor:pointer}
+.hist a:hover{border-color:var(--pp2)}
+details summary{color:var(--pp);font-weight:600}
+.spin{display:inline-block;width:13px;height:13px;border:2.5px solid var(--pp3);border-top-color:var(--pp);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px}
 @keyframes s{to{transform:rotate(360deg)}}
-@media(max-width:600px){main{padding:10px}.grid{grid-template-columns:1fr}.kv{grid-template-columns:96px 1fr}}
+@media(max-width:600px){main{padding:10px}.grid{grid-template-columns:1fr}.kv{grid-template-columns:96px 1fr}header h1{font-size:19px}}
 </style>
 </head>
 <body>
@@ -75,7 +85,6 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <label>주소검색 키 (juso.go.kr) — 없으면 브이월드로 검색</label><input id="jusoKey" placeholder="confmKey">
   <label>브이월드 키 (공시지가·토지특성·이용계획·주택가격·좌표)</label><input id="vwKey">
   <label>공공데이터포털 키 (건축물대장·실거래가 — 각 서비스 활용신청 필요)</label><input id="dataKey" placeholder="Encoding 또는 Decoding 키">
-  <label>중계 서버 (Cloudflare Worker, 공공데이터포털 직접 호출이 막힐 때)</label><input id="pxUrl" placeholder="https://○○.workers.dev">
   <div class="row" style="margin-top:10px"><button id="saveKeys">저장</button><span class="msg" id="keyMsg"></span></div>
 </section>
 
@@ -111,10 +120,10 @@ td.n,th.n{text-align:right;white-space:nowrap}
   <section class="card">
     <h2>건축물대장 <span class="st" id="bdSt"></span></h2>
     <div class="row" style="margin-bottom:8px">
-      <input id="dongIn" placeholder="동 (예: 101)" style="width:110px">
-      <input id="hoIn" placeholder="호 (예: 1203)" style="width:110px">
+      <input id="dongIn" placeholder="동 (없으면 비움)" style="width:110px">
+      <input id="hoIn" placeholder="호 (예: 302, B01)" style="width:110px">
       <button class="ghost" id="exposBtn">전유부 조회</button>
-      <span class="msg">집합건물은 동·호를 넣으면 전유면적·공동주택가격까지 불러와요</span>
+      <span class="msg">동 없는 건물은 호만 넣으세요 · 표기가 달라도 찾아줘요</span>
     </div>
     <div id="bd"></div>
   </section>
@@ -131,6 +140,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
         <option value="Apt">아파트</option>
         <option value="Offi">오피스텔</option>
         <option value="Nrg">상업·업무용</option>
+        <option value="Indu">공장·창고</option>
       </select>
       <select id="rtMon"><option value="6">최근 6개월</option><option value="12" selected>최근 12개월</option><option value="24">최근 24개월</option><option value="36">최근 36개월</option></select>
       <label class="msg"><input type="checkbox" id="rtSame" checked> 같은 법정동만</label>
@@ -149,8 +159,7 @@ td.n,th.n{text-align:right;white-space:nowrap}
 <script>
 const $=id=>document.getElementById(id);
 const LS={get:k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-const KEYS={jusoKey:'exactc_jusokey',vwKey:'exactc_vwkey',dataKey:'exactc_datakey',pxUrl:'exactc_proxy'};
-const DEFAULT_PX='https://apac-proxy.cjg99052.workers.dev';
+const KEYS={jusoKey:'exactc_jusokey',vwKey:'exactc_vwkey',dataKey:'exactc_datakey'};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=(n,l)=>String(parseInt(n||0,10)).padStart(l,'0');
 const num=v=>{const n=parseFloat(String(v??'').replace(/,/g,''));return isNaN(n)?null:n};
@@ -160,7 +169,6 @@ const loading=t=>`<span class="spin"></span> <span class="msg">${t||'불러오�
 const domain=()=>(location.origin&&location.origin!=='null')?location.origin:'https://mijin-h.github.io';
 
 for(const id in KEYS){$(id).value=LS.get(KEYS[id])}
-if(!$('pxUrl').value)$('pxUrl').value=DEFAULT_PX;
 $('setBtn').onclick=()=>$('settings').classList.toggle('open');
 $('saveKeys').onclick=()=>{for(const id in KEYS)LS.set(KEYS[id],$(id).value.trim());$('keyMsg').textContent='저장했어요';setTimeout(()=>$('keyMsg').textContent='',2000)};
 if(!LS.get(KEYS.vwKey))$('settings').classList.add('open');
@@ -188,14 +196,10 @@ function dataUrl(path,params){
   return `https://apis.data.go.kr/1613000/${path}?serviceKey=${sk}&${qs}`;
 }
 async function getText(url){
-  try{const r=await fetch(url);if(r.ok)return await r.text();throw new Error('HTTP '+r.status)}
-  catch(e){
-    const px=K('pxUrl');
-    if(!px)throw new Error('직접 호출이 막혔어요. 중계 서버 주소를 넣어 주세요');
-    const r=await fetch(px.replace(/\/$/,'')+'/?u='+encodeURIComponent(url));
-    if(!r.ok)throw new Error('중계 서버 오류 HTTP '+r.status+' (worker.js 배포 확인)');
-    return await r.text();
-  }
+  let r;
+  try{r=await fetch(url)}catch(e){throw new Error('공공데이터포털 연결 실패 (잠시 후 다시 시도)')}
+  if(!r.ok)throw new Error('공공데이터포털 오류 HTTP '+r.status+' (활용신청·키 확인)');
+  return await r.text();
 }
 /* XML/JSON 둘 다 처리 → item 배열 */
 function parseItems(txt){
@@ -203,13 +207,13 @@ function parseItems(txt){
   if(txt.startsWith('{')){
     const j=JSON.parse(txt);const h=j.response?.header;
     if(h&&h.resultCode&&!['00','000'].includes(h.resultCode))throw new Error(h.resultMsg||h.resultCode);
-    let it=j.response?.body?.items?.item;if(!it)return[];return Array.isArray(it)?it:[it];
+    let it=j.response?.body?.items?.item;const arr=!it?[]:Array.isArray(it)?it:[it];arr.total=+(j.response?.body?.totalCount||arr.length);return arr;
   }
   const doc=new DOMParser().parseFromString(txt,'text/xml');
   const code=doc.querySelector('resultCode')?.textContent;
   if(code&&!['00','000'].includes(code))throw new Error(doc.querySelector('resultMsg')?.textContent||code);
   const auth=doc.querySelector('returnAuthMsg');if(auth)throw new Error(auth.textContent);
-  return [...doc.querySelectorAll('item')].map(n=>{const o={};[...n.children].forEach(c=>o[c.tagName]=c.textContent.trim());return o});
+  const arr=[...doc.querySelectorAll('item')].map(n=>{const o={};[...n.children].forEach(c=>o[c.tagName]=c.textContent.trim());return o});arr.total=+(doc.querySelector('totalCount')?.textContent||arr.length);return arr;
 }
 async function vwNed(op,params){
   const d=await jsonp('https://api.vworld.kr/ned/data/'+op,{key:K('vwKey'),domain:domain(),format:'json',numOfRows:100,pageNo:1,...params});
@@ -353,6 +357,21 @@ async function loadUse(a){
 /* ---------- 건축물대장 ---------- */
 function bldParams(a,extra){return{sigunguCd:a.admCd.slice(0,5),bjdongCd:a.admCd.slice(5,10),platGbCd:a.mt==='1'?'1':'0',bun:pad(a.bun,4),ji:pad(a.ji,4),numOfRows:100,pageNo:1,_type:'json',...extra}}
 async function bld(op,a,extra){return parseItems(await getText(dataUrl('BldRgstHubService/'+op,bldParams(a,extra))))}
+async function bldAll(op,a,onProg){
+  const out=[];let page=1,total=Infinity;
+  while(out.length<total&&page<=30){
+    const it=await bld(op,a,{numOfRows:1000,pageNo:page});
+    total=it.total||0;out.push(...it);if(onProg)onProg(out.length,total);
+    if(!it.length)break;page++;
+  }
+  return out;
+}
+/* 동·호 표기 통일: '제101동'·'101동'·'101' → '101', 'B01호'·'지하1호'·'비01' → 'B1' */
+function normDH(s){
+  s=String(s||'').toUpperCase().replace(/\s/g,'').replace(/^제/,'').replace(/(동|호|번|실)$/,'');
+  s=s.replace(/^(지하|지|비)/,'B');
+  return s.replace(/(^|\D)0+(?=\d)/g,'$1');
+}
 async function loadBld(a){
   if(!K('dataKey')){$('bd').innerHTML='<div class="err">공공데이터포털 키를 넣어 주세요</div>';return}
   try{
@@ -362,8 +381,8 @@ async function loadBld(a){
     $('bdSt').textContent='표제부 '+tt.length+'동';
     let h='';
     if(rc.length){const r=rc[0];h+=`<div class="msg" style="margin-bottom:6px">총괄표제부 · 주건축물 ${esc(r.mainBldCnt)}동 · 대지 ${fmt(r.platArea,2)}㎡ · 연면적 ${fmt(r.totArea,2)}㎡ · 세대 ${esc(r.hhldCnt||0)} · 용적률 ${esc(r.vlRat)}% · 건폐율 ${esc(r.bcRat)}%</div>`}
-    h+='<div class="scroll"><table><tr><th>구분</th><th>건물명/동</th><th>주용도</th><th>구조</th><th class="n">대지(㎡)</th><th class="n">건축(㎡)</th><th class="n">연면적(㎡)</th><th class="n">건폐/용적</th><th>층수</th><th class="n">세대/가구</th><th>사용승인</th><th>위반</th></tr>';
-    tt.forEach(t=>{h+=`<tr><td>${esc(t.mainAtchGbCdNm)}</td><td>${esc([t.bldNm,t.dongNm].filter(Boolean).join(' '))}</td><td>${esc(t.mainPurpsCdNm)}${t.etcPurps?'<br><span class="msg">'+esc(t.etcPurps)+'</span>':''}</td><td>${esc(t.strctCdNm)}</td><td class="n">${fmt(t.platArea,2)}</td><td class="n">${fmt(t.archArea,2)}</td><td class="n">${fmt(t.totArea,2)}</td><td class="n">${esc(t.bcRat)}% / ${esc(t.vlRat)}%</td><td>지상${esc(t.grndFlrCnt)} / 지하${esc(t.ugrndFlrCnt)}</td><td class="n">${esc((t.hhldCnt||0)+'/'+(t.fmlyCnt||0))}</td><td>${ymd(t.useAprDay)}</td><td>${t.violBldYn==='1'?'<b style="color:var(--err)">위반</b>':''}</td></tr>`});
+    h+='<div class="scroll"><table><tr><th>대장</th><th>구분</th><th>건물명/동</th><th>주용도</th><th>구조</th><th class="n">대지(㎡)</th><th class="n">건축(㎡)</th><th class="n">연면적(㎡)</th><th class="n">건폐/용적</th><th>층수</th><th class="n">세대/가구</th><th>사용승인</th><th>위반</th></tr>';
+    tt.forEach(t=>{h+=`<tr><td>${esc(t.regstrGbCdNm)}</td><td>${esc(t.mainAtchGbCdNm)}</td><td>${esc([t.bldNm,t.dongNm].filter(Boolean).join(' '))}</td><td>${esc(t.mainPurpsCdNm)}${t.etcPurps?'<br><span class="msg">'+esc(t.etcPurps)+'</span>':''}</td><td>${esc(t.strctCdNm)}</td><td class="n">${fmt(t.platArea,2)}</td><td class="n">${fmt(t.archArea,2)}</td><td class="n">${fmt(t.totArea,2)}</td><td class="n">${esc(t.bcRat)}% / ${esc(t.vlRat)}%</td><td>지상${esc(t.grndFlrCnt)} / 지하${esc(t.ugrndFlrCnt)}</td><td class="n">${esc((t.hhldCnt||0)+'/'+(t.fmlyCnt||0))}</td><td>${ymd(t.useAprDay)}</td><td>${t.violBldYn==='1'?'<b style="color:var(--err)">위반</b>':''}</td></tr>`});
     h+='</table></div>';
     if(jj.length)h+=`<div style="margin-top:6px"><span class="msg">지역지구 </span>${jj.map(j=>`<span class="tag">${esc(j.jijiguCdNm)}</span>`).join('')}</div>`;
     h+='<div id="flrWrap" style="margin-top:10px">'+loading('층별개요')+'</div>';
@@ -375,26 +394,44 @@ async function loadBld(a){
     }else $('flrWrap').innerHTML='';
     // 물건종류 추정
     const p=(tt[0].mainPurpsCdNm||'');
-    $('rtType').value=/아파트/.test(p)?'Apt':/오피스텔/.test(tt[0].etcPurps||'')?'Offi':/다세대|연립/.test(p)?'RH':/단독|다가구|다중/.test(p)?'SH':/근린|업무|판매|숙박|공장|창고/.test(p)?'Nrg':'Land';
+    $('rtType').value=/아파트/.test(p)?'Apt':/오피스텔/.test(tt[0].etcPurps||'')?'Offi':/다세대|연립/.test(p)?'RH':/단독|다가구|다중/.test(p)?'SH':/공장|창고/.test(p)?'Indu':/근린|업무|판매|숙박/.test(p)?'Nrg':'Land';
   }catch(e){$('bd').innerHTML=`<div class="err">${esc(e.message)}</div><div class="msg">건축HUB(건축물대장정보 서비스) 활용신청이 됐는지 확인하세요</div>`}
 }
+let EXPOS=null; // {pnu, rows}
 $('exposBtn').onclick=async()=>{
   if(!CUR)return;const a=CUR.a;const ho=$('hoIn').value.trim(),dong=$('dongIn').value.trim();
   if(!ho){alert('호수를 넣어 주세요');return}
-  const box=document.createElement('div');box.style.marginTop='10px';box.innerHTML=loading('전유부');$('bd').appendChild(box);
+  let box=$('exBox');if(!box){box=document.createElement('div');box.id='exBox';box.style.marginTop='12px';$('bd').appendChild(box)}
+  box.innerHTML=loading('전유부');
   try{
-    const ex={hoNm:/호$/.test(ho)?ho:ho+'호'};if(dong)ex.dongNm=/동$/.test(dong)?dong:dong+'동';
-    let it=await bld('getBrExposPubuseAreaInfo',a,ex);
-    if(!it.length){ex.hoNm=ho;if(dong)ex.dongNm=dong;it=await bld('getBrExposPubuseAreaInfo',a,ex)}
-    if(!it.length){box.innerHTML='<div class="msg">해당 동·호 전유부가 없어요 (표기 확인: 예 101동 / 1203호)</div>';return}
+    const kind=(CUR.data.bt||[]).map(t=>t.regstrGbCdNm).filter(Boolean);
+    if(!EXPOS||EXPOS.pnu!==a.pnu){
+      const rows=await bldAll('getBrExposPubuseAreaInfo',a,(n,t)=>box.innerHTML=loading(`전유부 ${n}/${t}건`));
+      EXPOS={pnu:a.pnu,rows};
+    }
+    const rows=EXPOS.rows;
+    if(!rows.length){
+      box.innerHTML=`<div class="msg">이 지번에는 전유부가 없어요. ${kind.length&&!kind.some(k=>k.includes('집합'))?'건축물대장이 <b>일반건축물</b>(다가구·단독 등)이라 호별 전유부가 원래 없어요. 위 표제부·층별개요 면적을 쓰세요.':'집합건물이면 전유부가 다른 지번(대표지번)에 등재됐을 수 있어요.'}</div>`;return}
+    const H=normDH(ho),D=normDH(dong);
+    let it=rows.filter(r=>normDH(r.hoNm)===H&&(!D||normDH(r.dongNm)===D));
+    if(!it.length&&D)it=rows.filter(r=>normDH(r.hoNm)===H); // 동 표기가 달라도 호만 맞으면
+    const dongs=[...new Set(it.map(r=>r.dongNm||''))];
+    if(dongs.length>1){box.innerHTML=`<div class="msg">같은 호가 여러 동에 있어요. 동을 넣어 주세요: ${dongs.map(d=>`<span class="tag">${esc(d||'동없음')}</span>`).join('')}</div>`;return}
+    if(!it.length){
+      const hos=[...new Set(rows.filter(r=>r.exposPubuseGbCd==='1').map(r=>(r.dongNm?r.dongNm+' ':'')+r.hoNm))].slice(0,60);
+      box.innerHTML=`<div class="msg">'${esc(dong)} ${esc(ho)}'와 맞는 호가 없어요. 이 건물에 등재된 호수예요 (눌러서 선택):</div><div style="margin-top:6px">${hos.map(h=>`<span class="tag pickho" style="cursor:pointer">${esc(h)}</span>`).join('')}</div>`;
+      box.querySelectorAll('.pickho').forEach(el=>el.onclick=()=>{const p=el.textContent.split(' ');if(p.length>1){$('dongIn').value=p[0];$('hoIn').value=p.slice(1).join(' ')}else{$('dongIn').value='';$('hoIn').value=p[0]}$('exposBtn').click()});
+      return}
     const jy=it.filter(i=>i.exposPubuseGbCd==='1'),gy=it.filter(i=>i.exposPubuseGbCd==='2');
     const sum=l=>l.reduce((s,i)=>s+(num(i.area)||0),0);
-    box.innerHTML=`<b>${esc(dong)} ${esc(ho)} 전유부</b> · 전유 <b>${fmt(sum(jy),4)}㎡</b> (${fmt(sum(jy)*0.3025,2)}평) · 공용 ${fmt(sum(gy),4)}㎡ · 공급 ${fmt(sum(jy)+sum(gy),4)}㎡
+    const dn=it[0].dongNm||'',hn=it[0].hoNm||ho;
+    box.innerHTML=`<b>${esc(dn)} ${esc(hn)} 전유부</b> · 전유 <b>${fmt(sum(jy),4)}㎡</b> (${fmt(sum(jy)*0.3025,2)}평) · 공용 ${fmt(sum(gy),4)}㎡ · 공급 ${fmt(sum(jy)+sum(gy),4)}㎡
       <div class="scroll" style="margin-top:6px"><table><tr><th>구분</th><th>층</th><th>용도</th><th>구조</th><th class="n">면적(㎡)</th></tr>${it.map(i=>`<tr><td>${i.exposPubuseGbCd==='1'?'전유':'공용'}</td><td>${esc(i.flrNoNm||i.flrNo)}</td><td>${esc(i.mainPurpsCdNm)}${i.etcPurps?' / '+esc(i.etcPurps):''}</td><td>${esc(i.strctCdNm)}</td><td class="n">${fmt(i.area,4)}</td></tr>`).join('')}</table></div>`;
-    CUR.data.ex={dong,ho,jy:sum(jy)};
-    loadApt(a,dong,ho);
+    CUR.data.ex={dong:dn,ho:hn,jy:sum(jy)};
+    loadApt(a,dn,hn);
   }catch(e){box.innerHTML=`<div class="err">${esc(e.message)}</div>`}
 };
+$('hoIn').onkeydown=e=>{if(e.key==='Enter')$('exposBtn').click()};
 
 /* ---------- 주택 공시가격 ---------- */
 async function loadHouse(a){
@@ -408,8 +445,7 @@ async function loadHouse(a){
 async function loadApt(a,dong,ho){
   try{
     const f=await vwNed('getApartHousingPriceAttr',{pnu:a.pnu,numOfRows:1000});
-    const nh=s=>String(s||'').replace(/[^0-9A-Za-z가-힣]/g,'').replace(/(동|호)$/,'');
-    const m=f.filter(r=>nh(r.hoNm)===nh(ho)&&(!dong||nh(r.dongNm)===nh(dong))).sort((x,y)=>(+y.stdrYear)-(+x.stdrYear));
+    const m=f.filter(r=>normDH(r.hoNm)===normDH(ho)&&(!dong||!r.dongNm||normDH(r.dongNm)===normDH(dong))).sort((x,y)=>(+y.stdrYear)-(+x.stdrYear));
     if(!m.length){$('hp').innerHTML='<div class="msg">해당 호의 공동주택가격을 찾지 못했어요 (비주거 호실이거나 동 표기 차이)</div>';return}
     CUR.data.ap=m;$('hpSt').textContent='공동주택가격 '+dong+' '+ho;
     $('hp').innerHTML=`<div class="scroll"><table><tr><th>연도</th><th>단지</th><th>동/호</th><th class="n">전용(㎡)</th><th class="n">공동주택가격(원)</th></tr>${m.slice(0,8).map(r=>`<tr><td>${esc(r.stdrYear)}</td><td>${esc(r.aphusNm)}</td><td>${esc(r.dongNm)} ${esc(r.hoNm)}</td><td class="n">${fmt(r.prvuseAr,2)}</td><td class="n"><b>${fmt(r.pblntfPc)}</b></td></tr>`).join('')}</table></div>`;
@@ -417,7 +453,7 @@ async function loadApt(a,dong,ho){
 }
 
 /* ---------- 실거래가 ---------- */
-const RT={Land:'토지',SH:'단독·다가구',RH:'연립·다세대',Apt:'아파트',Offi:'오피스텔',Nrg:'상업·업무용'};
+const RT={Land:'토지',SH:'단독·다가구',RH:'연립·다세대',Apt:'아파트',Offi:'오피스텔',Nrg:'상업·업무용',Indu:'공장·창고'};
 function umdOf(jibun){const t=String(jibun||'').split(/\s+/);for(let i=t.length-1;i>=0;i--){if(/(동|리|가|로)\d*$/.test(t[i])&&!/^\d/.test(t[i]))return t[i]}return ''}
 $('rtGo').onclick=async()=>{
   if(!CUR)return;const a=CUR.a;
@@ -439,17 +475,17 @@ $('rtGo').onclick=async()=>{
   $('rtSt').textContent=`${RT[ty]} ${rows.length}건${same&&umd?' · '+umd:''}`;
   if(!rows.length){$('rt').innerHTML=`<div class="msg">거래 없음</div>${errs.length?`<div class="err">${esc(errs.slice(0,3).join(' / '))}</div>`:''}`;return}
   const isLand=ty==='Land';
-  let h=`<div class="scroll"><table><tr><th>계약일</th><th>법정동</th><th>지번</th><th>${isLand?'지목':'명칭/용도'}</th><th>용도지역</th><th class="n">${isLand?'토지(㎡)':'면적(㎡)'}</th>${['SH','Nrg'].includes(ty)?'<th class="n">대지(㎡)</th>':''}<th>층</th><th>건축년도</th><th class="n">거래가(만원)</th><th class="n">${isLand?'만원/㎡':'만원/㎡'}</th><th>비고</th></tr>`;
-  rows.forEach(r=>{const hi=r.jibun&&(r.jibun===myJ)?'hi':'';h+=`<tr class="${hi} ${r.cancel?'cancel':''}"><td>${esc(r.date)}</td><td>${esc(r.umd)}</td><td>${esc(r.jibun)}</td><td>${esc(r.name)}</td><td>${esc(r.zone)}</td><td class="n">${fmt(r.area,2)}</td>${['SH','Nrg'].includes(ty)?`<td class="n">${fmt(r.land,2)}</td>`:''}<td>${esc(r.floor)}</td><td>${esc(r.year)}</td><td class="n"><b>${fmt(r.amt)}</b></td><td class="n">${r.area?fmt(r.amt/r.area,1):''}</td><td>${esc(r.note)}</td></tr>`});
+  let h=`<div class="scroll"><table><tr><th>계약일</th><th>법정동</th><th>지번</th><th>${isLand?'지목':'명칭/용도'}</th><th>용도지역</th><th class="n">${isLand?'토지(㎡)':'면적(㎡)'}</th>${['SH','Nrg','Indu'].includes(ty)?'<th class="n">대지(㎡)</th>':''}<th>층</th><th>건축년도</th><th class="n">거래가(만원)</th><th class="n">${isLand?'만원/㎡':'만원/㎡'}</th><th>비고</th></tr>`;
+  rows.forEach(r=>{const hi=r.jibun&&(r.jibun===myJ)?'hi':'';h+=`<tr class="${hi} ${r.cancel?'cancel':''}"><td>${esc(r.date)}</td><td>${esc(r.umd)}</td><td>${esc(r.jibun)}</td><td>${esc(r.name)}</td><td>${esc(r.zone)}</td><td class="n">${fmt(r.area,2)}</td>${['SH','Nrg','Indu'].includes(ty)?`<td class="n">${fmt(r.land,2)}</td>`:''}<td>${esc(r.floor)}</td><td>${esc(r.year)}</td><td class="n"><b>${fmt(r.amt)}</b></td><td class="n">${r.area?fmt(r.amt/r.area,1):''}</td><td>${esc(r.note)}</td></tr>`});
   h+='</table></div>';
   if(errs.length)h+=`<div class="err" style="margin-top:6px">일부 월 실패: ${esc(errs.slice(0,3).join(' / '))}</div>`;
-  h+='<div class="msg" style="margin-top:6px">단독·상업용 지번은 일부 가려져 나와요. 취소(해제)된 거래는 줄 그어 표시해요.</div>';
+  h+='<div class="msg" style="margin-top:6px">단독·상업용·공장창고 일반건물 지번은 일부 가려져 나와요. 취소(해제)된 거래는 줄 그어 표시해요.</div>';
   $('rt').innerHTML=h;
 };
 function normRT(r,ty){
   const g=(...k)=>{for(const x of k)if(r[x]!==undefined&&r[x]!=='')return r[x];return ''};
   const y=g('dealYear','년'),m=g('dealMonth','월'),d=g('dealDay','일');
-  const area=num(ty==='Land'?g('dealArea','거래면적'):ty==='SH'?g('totalFloorAr','연면적'):ty==='Nrg'?g('buildingAr','건물면적'):g('excluUseAr','전용면적'));
+  const area=num(ty==='Land'?g('dealArea','거래면적'):ty==='SH'?g('totalFloorAr','연면적'):['Nrg','Indu'].includes(ty)?g('buildingAr','건물면적'):g('excluUseAr','전용면적'));
   return{
     date:`${y}.${pad(m,2)}.${pad(d,2)}`,umd:g('umdNm','법정동'),jibun:g('jibun','지번'),
     name:ty==='Land'?g('jimok','지목'):ty==='Apt'?g('aptNm','아파트'):ty==='Offi'?g('offiNm','단지'):ty==='RH'?g('mhouseNm','연립다세대'):ty==='SH'?g('houseType','주택유형'):[g('buildingUse','건물주용도'),g('buildingType','유형')].filter(Boolean).join(' / '),
